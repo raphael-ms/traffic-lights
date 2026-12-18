@@ -75,3 +75,64 @@ describe('signalized junction traffic', () => {
     expect(arrived.length).toBe(spawned);
   });
 });
+
+describe('adaptive signals', () => {
+  it('gap out early when the green axis empties and the other waits', () => {
+    const s = new TrafficSignal([20, 20], 0, 'adaptive');
+    s.demand = [0, 3];
+    s.update(3.1);
+    expect(s.state()).toEqual({ axis: 0, light: 'yellow' });
+  });
+
+  it('hold green while nobody else is waiting', () => {
+    const s = new TrafficSignal([5, 5], 0, 'adaptive');
+    s.demand = [2, 0];
+    s.update(30);
+    expect(s.state()).toEqual({ axis: 0, light: 'green' });
+  });
+
+  it('respect the maximum green under continuous demand', () => {
+    const s = new TrafficSignal([6, 6], 0, 'adaptive');
+    s.demand = [5, 5];
+    s.update(6.1);
+    expect(s.state().light).toBe('yellow');
+  });
+
+  it('serve uneven demand faster than a fixed timer', () => {
+    const run = (mode: 'fixed' | 'adaptive') => {
+      const g = new Grid(21, 21);
+      for (let i = 0; i <= 20; i++) {
+        g.set(i, 10, Tile.Road);
+        g.set(10, i, Tile.Road);
+      }
+      let total = 0;
+      let n = 0;
+      const sim = new TrafficSim(g, {
+        onArrive: (v) => {
+          total += sim.time - v.startTime;
+          n++;
+        },
+      });
+      const sig = new TrafficSignal([12, 12], 0, mode);
+      const j = g.idx(10, 10);
+      sim.junctions.setSignal(j, sig);
+      const busy = findPath(g, g.idx(0, 10), g.idx(20, 10))!;
+      const quiet = findPath(g, g.idx(10, 0), g.idx(10, 20))!;
+      for (let i = 0; i < 30 * 150; i++) {
+        if (i % 20 === 0) sim.spawn(busy);
+        if (i % 240 === 0) sim.spawn(quiet);
+        if (i % 8 === 0) {
+          sig.demand = [0, 0];
+          for (const v of sim.vehicles) {
+            const k = v.path.indexOf(j);
+            if (k > v.k && k - v.k <= 2) sig.demand[(v.inDir % 2) as 0 | 1]++;
+          }
+        }
+        sig.update(1 / 30);
+        sim.step(1 / 30);
+      }
+      return total / n;
+    };
+    expect(run('adaptive')).toBeLessThan(run('fixed') * 0.85);
+  });
+});

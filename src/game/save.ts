@@ -1,6 +1,6 @@
 import { BuildingKind } from '../sim/buildings';
 import { Tile } from '../sim/grid';
-import { TrafficSignal } from '../sim/signal';
+import { SignalMode, TrafficSignal } from '../sim/signal';
 import { StopKind } from '../sim/world';
 import { Game } from './game';
 
@@ -16,7 +16,7 @@ export interface SaveData {
   /** Road tile indices, run-length encoded as [start, length] pairs. */
   roads: number[];
   buildings: [BuildingKind, number, number, number, number][];
-  signals: [number, number, number, number][];
+  signals: [number, number, number, number, SignalMode?][];
   stops: [number, StopKind][];
   roundabouts?: number[];
   stage: number;
@@ -42,7 +42,7 @@ export function serialize(game: Game): SaveData {
     rng: w.rng.state,
     roads,
     buildings: w.buildings.list.map((b) => [b.kind, b.x, b.z, b.level, b.variant]),
-    signals: [...w.signals].map(([idx, s]) => [idx, s.green[0], s.green[1], s.offset]),
+    signals: [...w.signals].map(([idx, s]) => [idx, s.green[0], s.green[1], s.offset, s.mode]),
     stops: [...w.stops],
     roundabouts: [...w.roundabouts],
     stage: game.progression.stageIndex,
@@ -66,7 +66,7 @@ export function restore(game: Game, d: SaveData): boolean {
   }
   for (const [kind, x, z, level, variant] of d.buildings) w.buildings.add(kind, x, z, level, variant);
   w.buildings.updateAllAccess();
-  for (const [idx, g0, g1, offset] of d.signals) w.signals.set(idx, new TrafficSignal([g0, g1], offset));
+  for (const [idx, g0, g1, offset, mode] of d.signals) w.signals.set(idx, new TrafficSignal([g0, g1], offset, mode ?? 'fixed'));
   for (const [idx, kind] of d.stops) w.stops.set(idx, kind);
   for (const idx of d.roundabouts ?? []) w.roundabouts.add(idx);
   w.money = d.money;

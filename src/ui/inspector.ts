@@ -56,7 +56,7 @@ export class Inspector {
     const sig = w.signals.get(idx);
     const stop = w.stops.get(idx);
     const ring = w.roundabouts.has(idx);
-    const key = `${t.x},${t.z}:${b ? b.id + ':' + b.level + ':' + b.facing : ''}:${sig ? 's' : ''}:${stop ?? ''}:${ring}:${w.grid.get(t.x, t.z)}:${w.isJunction(t.x, t.z)}`;
+    const key = `${sig?.mode ?? ''}:${t.x},${t.z}:${b ? b.id + ':' + b.level + ':' + b.facing : ''}:${sig ? 's' : ''}:${stop ?? ''}:${ring}:${w.grid.get(t.x, t.z)}:${w.isJunction(t.x, t.z)}`;
     if (key !== this.builtFor) {
       this.builtFor = key;
       this.body.replaceChildren();
@@ -121,10 +121,34 @@ export class Inspector {
     const state = this.row('Now', '');
     const queue = this.row('Waiting', '');
     const cycle = this.row('Cycle', '');
+    const adaptiveOk = this.game.progression.unlocked.has('adaptive');
+    const modes = el('div', 'seg');
+    for (const m of ['fixed', 'adaptive'] as const) {
+      const b = el('button', `seg-btn${sig.mode === m ? ' active' : ''}`, m === 'fixed' ? '⏱ Fixed' : '🧠 Adaptive');
+      if (m === 'adaptive' && !adaptiveOk) {
+        b.disabled = true;
+        b.title = 'Adaptive signals unlock in the City';
+      }
+      b.addEventListener('click', () => {
+        sig.mode = m;
+        this.rebuild();
+      });
+      modes.append(b);
+    }
+    this.body.append(modes);
+    this.body.append(
+      el(
+        'p',
+        'hint',
+        sig.mode === 'adaptive'
+          ? 'Detects waiting cars: ends a green early when its road is empty and holds it when nobody else is waiting. Sliders set the maximum green.'
+          : 'Runs each green for a set time. Give the busier road more green.',
+      ),
+    );
     const labels: Record<Axis, string> = { 0: '↕ North–South green', 1: '↔ East–West green' };
     for (const axis of [0, 1] as Axis[]) {
       const wrap = el('label', 'slider');
-      const lab = el('span', '', labels[axis]);
+      const lab = el('span', '', sig.mode === 'adaptive' ? labels[axis].replace('green', 'max green') : labels[axis]);
       const val = el('span', 'slider-val', `${sig.green[axis]}s`);
       const input = el('input');
       input.type = 'range';
@@ -149,7 +173,7 @@ export class Inspector {
         state.textContent = `${s.axis === 0 ? '↕' : '↔'} ${s.light}`;
         state.className = `v light-${s.light}`;
         queue.textContent = `${this.waitingAt(idx)} vehicles`;
-        cycle.textContent = `${sig.cycle}s`;
+        cycle.textContent = sig.mode === 'adaptive' ? `≤ ${sig.cycle}s · demand ↕${sig.demand[0]} ↔${sig.demand[1]}` : `${sig.cycle}s`;
       },
     ];
   }

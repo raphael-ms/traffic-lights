@@ -79,3 +79,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .help { width: 440px; max-width: calc(100vw - 32px); max-height: calc(100vh - 40px); overflow: auto; padding: 16px 20px; font-size: 13px; }
 .help-section { margin: 14px 0 4px; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7785; }
 .kbd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #eef1f4; padding: 1px 6px; border-radius: 4px; color: #1f2933; }
+.seg { display: flex; gap: 4px; margin: 10px 0 2px; background: #eef1f4; padding: 3px; border-radius: 9px; }
+.seg-btn { flex: 1; border: none; background: transparent; padding: 6px; border-radius: 7px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; color: #3e4c59; }
+.seg-btn.active { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.15); color: #1f2933; }
+.seg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
