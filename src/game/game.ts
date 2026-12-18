@@ -23,6 +23,8 @@ export class Game {
   private densityTimer = 0;
   /** Current jam hotspots, refreshed once per sim second. */
   jams: Jam[] = [];
+  /** One-off player actions the tutorial listens for. */
+  readonly tutorialFlags = new Set<string>();
 
   constructor(readonly world: World) {
     this.traffic = new TrafficSim(world.grid, {

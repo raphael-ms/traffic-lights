@@ -41,6 +41,7 @@ export class Hud {
   readonly topbar = el('div', 'topbar');
   onNewGame: () => void = () => {};
   onSave: () => void = () => {};
+  onHelp: () => void = () => {};
   onToggleHeatmap: () => void = () => {};
   onJamClick: (tile: number) => void = () => {};
   private heatBtn!: HTMLButtonElement;
@@ -77,7 +78,10 @@ export class Hud {
     this.heatBtn = el('button', 'speed-btn', '🌡 Traffic');
     this.heatBtn.title = 'Traffic heatmap (T)';
     this.heatBtn.addEventListener('click', () => this.onToggleHeatmap());
-    menu.append(this.heatBtn, save, fresh);
+    const help = el('button', 'speed-btn', '?');
+    help.title = 'How to play (?)';
+    help.addEventListener('click', () => this.onHelp());
+    menu.append(this.heatBtn, save, fresh, help);
     this.topbar.append(menu);
     this.root.append(this.topbar, this.toolbar, this.toasts, this.tip);
 

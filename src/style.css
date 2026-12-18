@@ -67,3 +67,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .menu .speed-btn { letter-spacing: 0; }
 .toast.clickable { cursor: pointer; pointer-events: auto; }
 .toast.clickable:hover { filter: brightness(1.1); }
+
+.tutorial { position: absolute; left: 12px; bottom: 14px; width: 300px; padding: 12px 14px; font-size: 13px; border-left: 4px solid #2f80ed; }
+.tutorial.pop { animation: pop 0.35s ease-out; }
+@keyframes pop { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tut-step { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #2f80ed; font-weight: 700; }
+.tut-title { font-weight: 800; font-size: 15px; margin: 2px 0 4px; }
+.tut-text { color: #3e4c59; line-height: 1.45; }
+.tut-skip { margin-top: 8px; border: none; background: none; padding: 0; color: #8795a1; font-size: 11px; cursor: pointer; text-decoration: underline; }
+.help-backdrop { position: fixed; inset: 0; background: rgba(15,23,32,0.45); align-items: center; justify-content: center; z-index: 50; }
+.help { width: 440px; max-width: calc(100vw - 32px); max-height: calc(100vh - 40px); overflow: auto; padding: 16px 20px; font-size: 13px; }
+.help-section { margin: 14px 0 4px; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7785; }
+.kbd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #eef1f4; padding: 1px 6px; border-radius: 4px; color: #1f2933; }
