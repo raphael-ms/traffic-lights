@@ -1,13 +1,18 @@
-# traffic-lights
+<div align="center">
 
-A low-poly 3D traffic engineering game built with Three.js. You are the city's
-traffic engineer. Lay out the street network, tame junctions with lights and
-roundabouts, and give people other ways to travel (buses, taxis, ride-hail).
-If the city keeps moving, it grows from a village into a megacity.
+# 🚦 Traffic Lights
 
-**Play it:** https://raphael-ms.github.io/traffic-lights/
+**A low-poly 3D traffic engineering game, built with Three.js.**
 
-![A megacity with avenues, roundabouts, signals and bus stops](docs/screenshot.png)
+You are the city's traffic engineer. Lay out the streets, tame junctions with
+lights and roundabouts, and give people other ways to travel. If the city keeps
+moving, it grows from a village into a megacity.
+
+### [▶ Play it in your browser](https://raphael-ms.github.io/traffic-lights/)
+
+![A growing city with avenues, roundabouts, signals and bus stops](docs/screens/hero.jpg)
+
+</div>
 
 ## How it plays
 
@@ -24,27 +29,99 @@ If the city keeps moving, it grows from a village into a megacity.
 - **Day and night:** rush hours bring demand peaks in the morning and evening.
 - **Weather:** from Town on, passing showers slow every driver by up to 25%,
   so a network running near capacity feels it first.
+- **Crowd events:** from Town on, concerts, games and sales send a surge of
+  visitors to one venue.
 
-### Tools
+## Screens
+
+### Start small
+
+Every campaign starts with four houses, a farm and $2,000. A short tutorial
+walks you through your first roads, lights and stage goals.
+
+![The starting village with the tutorial panel and stage goals](docs/screens/start.jpg)
+
+### Find the bottlenecks
+
+Press **T** for the traffic heatmap. Roads go from green to red as they fill
+up, and every junction gets a Level of Service grade (A–F) based on its
+measured delay.
+
+![Traffic heatmap during the morning rush with junction grades](docs/screens/heatmap.jpg)
+
+### Tune every junction
+
+Click a signal to see what it's doing right now. You can change its green times,
+switch it between fixed and adaptive timing, or set up a 🌊 green wave along
+the road.
+
+![Inspector panel for an adaptive signalized junction](docs/screens/inspector.jpg)
+
+### Read the city report
+
+Press **R** for charts of flow, population, vehicles and budget. The report also
+shows how people get around (car, bus, taxi, ride-hail, walk), lists the
+slowest junctions and tracks your achievements.
+
+![City report with charts, trip mode split and slowest junctions](docs/screens/report.jpg)
+
+### Day, night and rain
+
+<table>
+  <tr>
+    <td><img src="docs/screens/night.jpg" alt="The city at night" /></td>
+    <td><img src="docs/screens/rain.jpg" alt="A rain shower over the city" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Night falls, and demand drops until the morning rush</sub></td>
+    <td align="center"><sub>Showers slow every driver on wet roads</sub></td>
+  </tr>
+</table>
+
+### Campaign or sandbox, on any screen
+
+<table>
+  <tr>
+    <td width="38%"><img src="docs/screens/newgame.jpg" alt="New game dialog" /><br /><br /><img src="docs/screens/help.jpg" alt="How to play overlay" /></td>
+    <td width="24%" align="center"><img src="docs/screens/mobile.jpg" alt="The game on a phone" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Pick a mode, and press <b>?</b> any time for the controls</sub></td>
+    <td align="center"><sub>Touch controls and a phone layout</sub></td>
+  </tr>
+</table>
+
+## Tools
 
 | Key | Tool | Notes |
 | --- | --- | --- |
-| 1 | Inspect | Click a tile, signal or stop to see details |
-| 2 | Road | Drag to build a two-way street |
-| 8 | Avenue | Two lanes each way; cars choose lanes ahead of turns (City) |
-| 9 | One-way | Drag along a straight road to set its direction; click to cycle (Town) |
-| 3 | Lights | Fixed or adaptive (City) timing |
-| 7 | Roundabout | Yield-on-entry ring (Town) |
-| 4 | Bus stop | Stops link up into bus lines, and riders can transfer between lines (Town) |
-| 5 | Taxi stand | Each stand runs its own fleet of cabs (City) |
-| 6 | Ride-hail | A pickup zone for app-based rides (Metropolis) |
-| 0 | Bulldoze | Remove roads and fixtures for a partial refund |
+| 1 | 🔍 Inspect | Click a tile, signal or stop to see details |
+| 2 | 🛣️ Road | Drag to build a two-way street |
+| 8 | 🛤️ Avenue | Two lanes each way; cars choose lanes ahead of turns (City) |
+| 9 | ⬆️ One-way | Drag along a straight road to set its direction; click to cycle (Town) |
+| 3 | 🚦 Lights | Fixed or adaptive (City) timing |
+| 7 | ⭕ Roundabout | Yield-on-entry ring (Town) |
+| 4 | 🚏 Bus stop | Stops link up into bus lines, and riders can transfer between lines (Town) |
+| 5 | 🚕 Taxi stand | Each stand runs its own fleet of cabs (City) |
+| 6 | 📱 Ride-hail | A pickup zone for app-based rides (Metropolis) |
+| 0 | 🚜 Bulldoze | Remove roads and fixtures for a partial refund |
 
-Other keys: **Space** pauses, **T** toggles the traffic heatmap, **R** opens
-the city report (charts and achievements), **M** mutes, **?** shows help.
-In the signal inspector, the 🌊 buttons set up a green wave along the road.
-From Town on, concerts, games and sales send crowds to one venue, so be ready. Your game saves to the browser
-automatically.
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Right-drag / WASD | Pan the camera |
+| Scroll | Zoom |
+| Middle-drag | Rotate |
+| Right-click / Esc | Cancel a drag |
+| Ctrl/⌘ + Z | Undo the last build or bulldoze |
+| Space | Pause / resume |
+| T | Traffic heatmap |
+| R | City report |
+| M | Mute / unmute |
+| ? | How to play |
+
+Your game saves to the browser automatically.
 
 ## Development
 
@@ -55,8 +132,17 @@ npm test         # run simulation unit tests
 npm run build    # type-check and build for production
 ```
 
-The code lives in `src/`: `sim/` holds the headless simulation (grid, traffic,
-trips, transit), `game/` handles the loop, progression and saves, `render/`
-draws the Three.js scene, and `ui/` contains the DOM overlays.
+The code lives in `src/`:
+
+| Folder | What's in it |
+| --- | --- |
+| `sim/` | Headless simulation: grid, lanes, junctions, traffic, trips, transit, weather |
+| `game/` | Game loop, tools, progression, achievements, tutorial, saves, undo |
+| `render/` | The Three.js scene: roads, buildings, vehicles, signals, heatmap, day/night, rain |
+| `ui/` | DOM overlays: HUD, inspector, goals, report, help, dialogs, sound |
 
 Every merge to `main` deploys to GitHub Pages.
+
+## License
+
+MIT
