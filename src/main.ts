@@ -16,6 +16,8 @@ import { Game } from './game/game';
 import { VehicleView } from './render/vehicles';
 import { SignalView } from './render/signals';
 import { StopView } from './render/stops';
+import { HeatmapView } from './render/heatmap';
+import { tileCenter } from './sim/grid';
 import { seedVillage } from './sim/scenario';
 import { restore, serialize, storage } from './game/save';
 
@@ -50,10 +52,25 @@ world.events.on('stopsChanged', () => stopView.rebuild());
 world.events.on('roadsChanged', () => stopView.rebuild());
 const saved = storage.load();
 if (!(saved && restore(game, saved))) seedVillage(world);
+const heatmap = new HeatmapView(grid);
+view.scene.add(heatmap.group);
 const tools = new ToolController(world);
 const hud = new Hud(game, tools);
 const inspector = new Inspector(game);
 const goals = new GoalsPanel(game);
+hud.onToggleHeatmap = () => {
+  heatmap.setVisible(!heatmap.visible);
+  hud.setHeatmap(heatmap.visible);
+  heatmap.updateDensity(game.traffic.density);
+};
+hud.onJamClick = (tile) => {
+  const c = tileCenter(grid, grid.xOf(tile), grid.zOf(tile));
+  const dx = c.x - controls.target.x;
+  const dz = c.z - controls.target.z;
+  controls.target.set(c.x, 0, c.z);
+  view.camera.position.x += dx;
+  view.camera.position.z += dz;
+};
 const autosave = () => storage.save(serialize(game));
 setInterval(autosave, 20000);
 window.addEventListener('beforeunload', autosave);
@@ -77,10 +94,14 @@ view.onFrame((dt) => {
   game.update(dt);
   vehicleView.update(game.traffic.vehicles);
   signalView.update();
+  heatmap.update(dt);
   uiTimer += dt;
   if (uiTimer > 0.25) {
     uiTimer = 0;
     hud.update();
+    heatmap.setJams(game.jams);
+    heatmap.updateDensity(game.traffic.density);
+    hud.reportJams(game.jams.map((j) => j.tile), game.traffic.time);
     stopView.update();
     inspector.refresh();
     goals.update();
