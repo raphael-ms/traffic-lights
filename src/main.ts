@@ -39,7 +39,7 @@ const grid = world.grid;
 
 const ground = new GroundView(grid);
 view.scene.add(ground.group);
-const roads = new RoadView(grid);
+const roads = new RoadView(grid, world.avenues);
 view.scene.add(roads.group);
 world.events.on('roadsChanged', () => roads.rebuild());
 const buildingView = new BuildingView(world);

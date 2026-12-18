@@ -1,6 +1,6 @@
-import { Dir, Grid, tileCenter } from './grid';
+import { Dir, Grid, tileCenter, turnLeft } from './grid';
 import { Junctions } from './junctions';
-import { dirBetween, laneCurve, LaneCurve, roundaboutCurve, sampleCurve, Vec2 } from './lanes';
+import { dirBetween, laneCurve, LaneCurve, LanePos, roundaboutCurve, sampleCurve, Vec2 } from './lanes';
 import { VEHICLE_SPECS, Vehicle, VehicleKind } from './vehicle';
 
 const ACCEL = 2.2;
@@ -43,6 +43,8 @@ export class TrafficSim {
   private tmp: Vec2 = { x: 0, z: 0 };
   /** Smoothed vehicle count per tile, used for congestion-aware routing. */
   readonly density: Float32Array;
+  /** Avenue tiles (two lanes each way). Shared with the world. */
+  avenues: Set<number> = new Set();
 
   constructor(
     private grid: Grid,
@@ -54,8 +56,42 @@ export class TrafficSim {
   }
 
   /** Lane curve for a movement through a tile (roundabouts circle the island). */
-  curveAt(tile: number, inDir: Dir, outDir: Dir): LaneCurve {
-    return this.junctions.isRoundabout(tile) ? roundaboutCurve(inDir, outDir) : laneCurve(inDir, outDir);
+  curveAt(tile: number, inDir: Dir, outDir: Dir, li: LanePos = 0, lo: LanePos = 0): LaneCurve {
+    return this.junctions.isRoundabout(tile) ? roundaboutCurve(inDir, outDir, li, lo) : laneCurve(inDir, outDir, li, lo);
+  }
+
+  /** Two lanes each way across the edge between tiles a and b? */
+  private wide(a: number, b: number): boolean {
+    return this.avenues.has(a) && this.avenues.has(b);
+  }
+
+  /** Same lane on the same tile: they must keep their distance. */
+  private sameLane(a: Vehicle, b: Vehicle): boolean {
+    return a.inDir === b.inDir && (a.inLane === b.inLane || a.outLane === b.outLane);
+  }
+
+  /**
+   * Choose the lane at the exit edge of path tile k. On avenues, keep the
+   * current lane unless the other one has clearly more room, and move to the
+   * inner lane before a left turn (kerb lane before a right turn) at the next
+   * tile.
+   */
+  private pickExitLane(v: Vehicle, k: number): LanePos {
+    if (k + 1 >= v.path.length) return v.inLane;
+    const a = v.path[k];
+    const b = v.path[k + 1];
+    if (!this.wide(a, b)) return 0;
+    const outDir = this.dirsAt(v.path, k).outDir;
+    const current: LanePos = v.inLane === 0 ? 1 : v.inLane;
+    let turnPref: LanePos | 0 = 0;
+    if (k + 2 < v.path.length && this.isJunction(b)) {
+      const nd = this.dirsAt(v.path, k + 1);
+      if (nd.outDir === turnLeft(nd.inDir)) turnPref = 2;
+      else if (nd.outDir !== nd.inDir) turnPref = 1;
+    }
+    const score = (l: LanePos) =>
+      Math.min(this.laneEntryRoom(b, outDir, l, v), 2) + (l === current ? 0.3 : 0) + (l === turnPref ? 1 : 0);
+    return score(1) >= score(2) ? 1 : 2;
   }
 
   private countJunctions(path: number[]): number {
@@ -92,9 +128,9 @@ export class TrafficSim {
   }
 
   /** Is there room to place a vehicle of `length` at arc s on tile/inDir? */
-  private hasRoom(tile: number, inDir: Dir, s: number, length: number): boolean {
+  private hasRoom(tile: number, inDir: Dir, lane: LanePos, s: number, length: number): boolean {
     for (const o of this.vehicles) {
-      if (o.path[o.k] !== tile || o.inDir !== inDir) continue;
+      if (o.path[o.k] !== tile || o.inDir !== inDir || o.inLane !== lane) continue;
       if (Math.abs(o.s - s) < (o.length + length) / 2 + MIN_GAP) return false;
     }
     return true;
@@ -106,9 +142,24 @@ export class TrafficSim {
     const kind = opts.kind ?? 'car';
     const spec = VEHICLE_SPECS[kind];
     const { inDir, outDir } = this.dirsAt(path, 0);
-    const curve = this.curveAt(path[0], inDir, outDir);
-    const s = curve.length * 0.5;
-    if (!this.hasRoom(path[0], inDir, s, spec.length)) return null;
+    // On avenues, start in the kerb lane, or the inner lane if the kerb lane is taken.
+    const candidates: LanePos[] = this.avenues.has(path[0]) ? [1, 2] : [0];
+    const wideOut = path.length > 1 && this.wide(path[0], path[1]);
+    let inLane: LanePos | -1 = -1;
+    let curve = this.curveAt(path[0], inDir, outDir);
+    let s = 0;
+    for (const lane of candidates) {
+      const out: LanePos = wideOut ? lane : 0;
+      const c = this.curveAt(path[0], inDir, outDir, lane, out);
+      if (this.hasRoom(path[0], inDir, lane, c.length * 0.5, spec.length)) {
+        inLane = lane;
+        curve = c;
+        s = c.length * 0.5;
+        break;
+      }
+    }
+    if (inLane === -1) return null;
+    const outLane: LanePos = wideOut ? inLane : 0;
     const last = this.dirsAt(path, path.length - 1);
     const endCurve = this.curveAt(path[path.length - 1], last.inDir, last.outDir);
     const v: Vehicle = {
@@ -121,6 +172,8 @@ export class TrafficSim {
       inDir,
       outDir,
       curve,
+      inLane,
+      outLane,
       length: spec.length,
       maxSpeed: spec.maxSpeed,
       color: opts.color ?? 0xffffff,
@@ -173,10 +226,10 @@ export class TrafficSim {
   }
 
   /** Free distance in the lane entering `tile` in direction inDir (from its entry edge). */
-  laneEntryRoom(tile: number, inDir: Dir, ignore?: Vehicle): number {
+  laneEntryRoom(tile: number, inDir: Dir, lane: LanePos = 0, ignore?: Vehicle): number {
     let room = Infinity;
     for (const o of this.onTile[tile]) {
-      if (o === ignore || o.inDir !== inDir) continue;
+      if (o === ignore || o.inDir !== inDir || o.inLane !== lane) continue;
       room = Math.min(room, o.s - o.length / 2);
     }
     return room;
@@ -190,7 +243,7 @@ export class TrafficSim {
     /** Another vehicle is ahead of us in this lane on this tile. */
     let hasLeader = false;
     for (const o of this.onTile[tile]) {
-      if (o === v || o.inDir !== v.inDir || o.s <= v.s) continue;
+      if (o === v || o.s <= v.s || !this.sameLane(o, v)) continue;
       hasLeader = true;
       gap = Math.min(gap, o.s - o.length / 2 - v.s - half);
     }
@@ -204,7 +257,7 @@ export class TrafficSim {
     const toEdge = v.curve.length - v.s;
     if (v.k + 1 >= v.path.length) return gap;
     const next = v.path[v.k + 1];
-    const room = this.laneEntryRoom(next, v.outDir);
+    const room = this.laneEntryRoom(next, v.outDir, v.outLane);
     if (room < Infinity) gap = Math.min(gap, toEdge + room - half);
 
     if (this.isJunction(next) && v.committed !== next) {
@@ -219,9 +272,12 @@ export class TrafficSim {
           // Don't block the box: the exit lane needs room for us.
           const exit = v.path[v.k + 2];
           const exitDirs = this.dirsAt(v.path, v.k + 2);
-          const free =
-            Math.min(this.laneEntryRoom(exit, exitDirs.inDir), this.curveAt(exit, exitDirs.inDir, exitDirs.outDir).length) -
-            this.junctions.committedLengthToward(next, nd.outDir);
+          const wideExit = this.wide(next, exit);
+          const exitRoom = wideExit
+            ? Math.max(this.laneEntryRoom(exit, exitDirs.inDir, 1), this.laneEntryRoom(exit, exitDirs.inDir, 2))
+            : this.laneEntryRoom(exit, exitDirs.inDir, 0);
+          const promised = this.junctions.committedLengthToward(next, nd.outDir) / (wideExit ? 2 : 1);
+          const free = Math.min(exitRoom, this.curveAt(exit, exitDirs.inDir, exitDirs.outDir).length) - promised;
           ok = free >= v.length + MIN_GAP;
         }
         if (ok) {
@@ -273,7 +329,9 @@ export class TrafficSim {
         const d = this.dirsAt(v.path, v.k);
         v.inDir = d.inDir;
         v.outDir = d.outDir;
-        v.curve = this.curveAt(v.path[v.k], d.inDir, d.outDir);
+        v.inLane = v.outLane;
+        v.outLane = this.pickExitLane(v, v.k);
+        v.curve = this.curveAt(v.path[v.k], d.inDir, d.outDir, v.inLane, v.outLane);
         if (v.committed === leaving) this.junctions.release(v);
       }
       if (v.stuckTime > GIVE_UP_AFTER) done.push({ v, arrived: false });

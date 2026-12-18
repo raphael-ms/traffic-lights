@@ -6,6 +6,8 @@ import { TrafficSignal } from './signal';
 
 export const COSTS = {
   road: 10,
+  /** Extra cost to upgrade one road tile to an avenue. */
+  avenue: 30,
   signal: 150,
   bus: 120,
   taxi: 200,
@@ -41,6 +43,8 @@ export class World {
   /** Transit stops on road tiles, in placement order. */
   readonly stops = new Map<number, StopKind>();
   readonly roundabouts = new Set<number>();
+  /** Road tiles upgraded to avenues (two lanes each way). */
+  readonly avenues = new Set<number>();
   money: number;
 
   constructor(size: number, startArea: number, money = 2000, seed = 12345) {
@@ -215,16 +219,50 @@ export class World {
     return todo.length;
   }
 
+  /** Tiles an avenue drag would build or upgrade, and its total cost. */
+  avenuePlan(tiles: { x: number; z: number }[]): { todo: { x: number; z: number }[]; cost: number } {
+    const todo: { x: number; z: number }[] = [];
+    let cost = 0;
+    for (const t of tiles) {
+      const idx = this.grid.idx(t.x, t.z);
+      if (this.avenues.has(idx)) continue;
+      if (this.grid.isRoad(t.x, t.z)) cost += COSTS.avenue;
+      else if (this.canBuildRoad(t.x, t.z)) cost += COSTS.road + COSTS.avenue;
+      else continue;
+      todo.push(t);
+    }
+    return { todo, cost };
+  }
+
+  /** Build avenues along tiles: new road where empty, upgrades where road exists. */
+  buildAvenues(tiles: { x: number; z: number }[]): number {
+    const { todo, cost } = this.avenuePlan(tiles);
+    if (todo.length === 0) return 0;
+    if (!this.spend(cost)) {
+      this.events.emit('message', { text: `Not enough money ($${cost} needed)`, kind: 'warn' });
+      return 0;
+    }
+    for (const t of todo) {
+      this.grid.set(t.x, t.z, Tile.Road);
+      this.avenues.add(this.grid.idx(t.x, t.z));
+    }
+    this.afterRoadChange();
+    return todo.length;
+  }
+
   removeRoads(tiles: { x: number; z: number }[]): number {
     let n = 0;
+    let refund = 0;
     for (const t of tiles) {
       if (this.grid.isRoad(t.x, t.z)) {
         this.grid.set(t.x, t.z, Tile.Empty);
+        const idx = this.grid.idx(t.x, t.z);
+        refund += COSTS.road + (this.avenues.delete(idx) ? COSTS.avenue : 0);
         n++;
       }
     }
     if (n > 0) {
-      this.earn(Math.floor(n * COSTS.road * REFUND_RATE));
+      this.earn(Math.floor(refund * REFUND_RATE));
       this.afterRoadChange();
     }
     return n;
