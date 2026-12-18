@@ -1,7 +1,8 @@
 import { Game } from '../game/game';
 import { capacityOf } from '../sim/buildings';
 import { Axis } from '../sim/signal';
-import { COSTS } from '../sim/world';
+import { COSTS, STOP_LABEL } from '../sim/world';
+import { TAXIS_PER_STAND } from '../sim/hail';
 import { el } from './dom';
 
 const KIND_LABEL = { home: '🏠 Home', work: '🏢 Workplace', shop: '🛍️ Shop' } as const;
@@ -23,6 +24,7 @@ export class Inspector {
     this.root.style.display = 'none';
     game.world.events.on('signalsChanged', () => this.rebuild());
     game.world.events.on('roadsChanged', () => this.rebuild());
+    game.world.events.on('stopsChanged', () => this.rebuild());
   }
 
   select(tile: { x: number; z: number } | null): void {
@@ -51,12 +53,14 @@ export class Inspector {
     const idx = w.grid.idx(t.x, t.z);
     const b = w.buildings.at(t.x, t.z);
     const sig = w.signals.get(idx);
-    const key = `${t.x},${t.z}:${b ? b.id + ':' + b.level + ':' + b.facing : ''}:${sig ? 's' : ''}:${w.grid.get(t.x, t.z)}:${w.isJunction(t.x, t.z)}`;
+    const stop = w.stops.get(idx);
+    const key = `${t.x},${t.z}:${b ? b.id + ':' + b.level + ':' + b.facing : ''}:${sig ? 's' : ''}:${stop ?? ''}:${w.grid.get(t.x, t.z)}:${w.isJunction(t.x, t.z)}`;
     if (key !== this.builtFor) {
       this.builtFor = key;
       this.body.replaceChildren();
       if (b) this.buildBuilding();
       else if (sig) this.buildSignal();
+      else if (stop) this.buildStop();
       else if (w.isJunction(t.x, t.z)) this.buildJunction();
       else if (w.grid.isRoad(t.x, t.z)) this.buildRoad();
       else this.buildEmpty();
@@ -144,6 +148,45 @@ export class Inspector {
         cycle.textContent = `${sig.cycle}s`;
       },
     ];
+  }
+
+  private buildStop(): void {
+    const w = this.game.world;
+    const t = this.tile!;
+    const idx = w.grid.idx(t.x, t.z);
+    const kind = w.stops.get(idx)!;
+    const icons = { bus: '🚏', taxi: '🚕', rideshare: '📱' } as const;
+    this.title.textContent = `${icons[kind]} ${STOP_LABEL[kind]}`;
+    if (kind === 'bus') {
+      const line = this.game.transit.lines.find((l) => l.stops.includes(idx));
+      this.row('Line', line ? `${line.stops.length} stops · ${line.buses} buses` : 'Needs another stop on this network', line ? '' : 'bad');
+      const waiting = this.row('Waiting', '');
+      const riders = this.row('Riders (all lines)', '');
+      this.body.append(el('p', 'hint', 'Residents within 3 tiles of two stops on the same line may ride instead of driving.'));
+      this.live = [
+        () => {
+          waiting.textContent = String(this.game.transit.waitingAt(idx));
+          riders.textContent = String(this.game.transit.stats.riders);
+        },
+      ];
+    } else if (kind === 'taxi') {
+      const idle = this.row('Taxis at stand', '');
+      const rides = this.row('Taxi rides (all)', '');
+      this.body.append(el('p', 'hint', 'Taxis pick up residents within 6 tiles, then come back to the nearest stand.'));
+      this.live = [
+        () => {
+          idle.textContent = `${this.game.hail.idle.get(idx) ?? 0} / ${TAXIS_PER_STAND}`;
+          rides.textContent = String(this.game.hail.stats.taxiRides);
+        },
+      ];
+    } else {
+      const rides = this.row('Ride-hail trips (all)', '');
+      this.body.append(el('p', 'hint', 'Ride-hail drivers pick up and drop off here instead of double-parking in the lane nearby.'));
+      this.live = [() => (rides.textContent = String(this.game.hail.stats.rideshareRides))];
+    }
+    const rm = el('button', 'btn danger', `Remove (+$${Math.floor(COSTS[kind] / 2)})`);
+    rm.addEventListener('click', () => w.removeStop(t.x, t.z));
+    this.body.append(rm);
   }
 
   private buildJunction(): void {

@@ -8,6 +8,7 @@ export class VehicleView {
   readonly group = new THREE.Group();
   private bodies: THREE.InstancedMesh;
   private cabins: THREE.InstancedMesh;
+  private markers: THREE.InstancedMesh;
   private dummy = new THREE.Object3D();
   private color = new THREE.Color();
 
@@ -16,7 +17,9 @@ export class VehicleView {
     body.translate(0, 0.5, 0);
     this.bodies = new THREE.InstancedMesh(body, new THREE.MeshLambertMaterial({ color: 0xffffff }), CAP);
     this.cabins = new THREE.InstancedMesh(body, new THREE.MeshLambertMaterial({ color: 0xffffff }), CAP);
-    for (const m of [this.bodies, this.cabins]) {
+    const marker = new THREE.BoxGeometry(1, 1, 1);
+    this.markers = new THREE.InstancedMesh(marker, new THREE.MeshBasicMaterial({ color: 0xffffff }), CAP);
+    for (const m of [this.bodies, this.cabins, this.markers]) {
       m.count = 0;
       m.castShadow = true;
       m.frustumCulled = false;
@@ -27,6 +30,7 @@ export class VehicleView {
   update(vehicles: Vehicle[]): void {
     const d = this.dummy;
     const n = Math.min(vehicles.length, CAP);
+    let nm = 0;
     for (let i = 0; i < n; i++) {
       const v = vehicles[i];
       const isBus = v.kind === 'bus';
@@ -44,10 +48,19 @@ export class VehicleView {
       d.updateMatrix();
       this.cabins.setMatrixAt(i, d.matrix);
       this.cabins.setColorAt(i, this.color.set(isBus ? 0xf1faee : 0x2b3440));
+      if (v.kind === 'taxi' || v.kind === 'rideshare') {
+        // Roof sign: white for taxis, glowing purple for ride-hail.
+        d.position.set(v.x + Math.sin(v.heading) * back, 0.155, v.z + Math.cos(v.heading) * back);
+        d.scale.set(0.07, 0.03, 0.04);
+        d.updateMatrix();
+        this.markers.setMatrixAt(nm, d.matrix);
+        this.markers.setColorAt(nm++, this.color.set(v.kind === 'taxi' ? 0xffffff : 0xb15cff));
+      }
     }
     this.bodies.count = n;
     this.cabins.count = n;
-    for (const m of [this.bodies, this.cabins]) {
+    this.markers.count = nm;
+    for (const m of [this.bodies, this.cabins, this.markers]) {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
