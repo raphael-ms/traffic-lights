@@ -26,6 +26,7 @@ import { DayNightLighting } from './render/daynight';
 import { ReportPanel } from './ui/report';
 import { seedVillage } from './sim/scenario';
 import { restore, serialize, storage } from './game/save';
+import { Sound } from './ui/sound';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -74,6 +75,17 @@ const help = new HelpOverlay();
 hud.root.append(tutorialPanel.root);
 document.body.append(help.root);
 hud.onHelp = () => help.toggle();
+const sound = new Sound();
+hud.setMuted(sound.muted);
+hud.onToggleMute = () => {
+  sound.setMuted(!sound.muted);
+  hud.setMuted(sound.muted);
+};
+world.events.on('message', (m) => {
+  if (m.kind === 'warn') sound.play('warn');
+  else if (m.kind === 'good') sound.play('good');
+});
+game.progression.events.on('stageChanged', () => sound.play('stage'));
 const report = new ReportPanel(game.history);
 hud.root.append(report.root);
 hud.onReport = () => report.toggle();
@@ -128,6 +140,7 @@ view.onFrame((dt) => {
     goals.update();
     tutorialPanel.update();
     report.update();
+    sound.setTraffic(game.speed === 0 ? 0 : game.traffic.vehicles.length);
   }
   buildingView.updateWarnings(dt);
 });
@@ -170,6 +183,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const t = picker.pick(e.clientX, e.clientY);
   if (!t) return;
   if (tools.tool === 'select') {
+    sound.play('click');
     inspector.select(t);
     return;
   }
@@ -179,7 +193,10 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointerup', (e) => {
   if (e.button === 0 && tools.dragging) {
+    const before = world.money;
     tools.commit();
+    if (world.money < before) sound.play('build');
+    else if (world.money > before) sound.play('demolish');
     refreshPreview();
   }
 });
