@@ -8,6 +8,7 @@ import { PreviewView } from './render/preview';
 import { World } from './sim/world';
 import { ToolController } from './game/tools';
 import { Hud } from './ui/hud';
+import { Inspector } from './ui/inspector';
 import { TileXZ } from './game/paths';
 import { BuildingView } from './render/buildings';
 import { Game } from './game/game';
@@ -40,12 +41,24 @@ view.scene.add(signalView.group);
 world.events.on('signalsChanged', () => signalView.rebuild());
 world.events.on('roadsChanged', () => signalView.rebuild());
 const game = new Game(world);
+const tools = new ToolController(world);
+const hud = new Hud(game, tools);
+const inspector = new Inspector(game);
+hud.root.append(inspector.root);
+document.body.append(hud.root);
+let uiTimer = 0;
 const vehicleView = new VehicleView();
 view.scene.add(vehicleView.group);
 view.onFrame((dt) => {
   game.update(dt);
   vehicleView.update(game.traffic.vehicles);
   signalView.update();
+  uiTimer += dt;
+  if (uiTimer > 0.25) {
+    uiTimer = 0;
+    hud.update();
+    inspector.refresh();
+  }
   buildingView.updateWarnings(dt);
 });
 
@@ -53,9 +66,6 @@ const controls = createCameraControls(view.camera, view.renderer.domElement);
 view.camera.position.set(11, 14, 11);
 view.onFrame((dt) => controls.tick(dt));
 
-const tools = new ToolController(world);
-const hud = new Hud(world, tools);
-document.body.append(hud.root);
 
 const picker = new TilePicker(grid, view.camera, view.renderer.domElement);
 const cursor = new TileCursor(grid);
@@ -89,6 +99,10 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   const t = picker.pick(e.clientX, e.clientY);
   if (!t) return;
+  if (tools.tool === 'select') {
+    inspector.select(t);
+    return;
+  }
   canvas.setPointerCapture(e.pointerId);
   tools.begin(t);
   refreshPreview();

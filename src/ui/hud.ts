@@ -1,5 +1,6 @@
-import { World } from '../sim/world';
+import { Game } from '../game/game';
 import { ToolController, ToolId } from '../game/tools';
+import { el } from './dom';
 
 interface ToolDef {
   id: ToolId;
@@ -15,31 +16,46 @@ const TOOLS: ToolDef[] = [
   { id: 'bulldoze', label: 'Bulldoze', icon: '🚜', key: '4' },
 ];
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+const SPEEDS = [
+  { speed: 0, label: '⏸', key: ' ' },
+  { speed: 1, label: '▶', key: '' },
+  { speed: 2, label: '▶▶', key: '' },
+  { speed: 4, label: '▶▶▶', key: '' },
+];
 
 /** HTML overlay: top stats bar, bottom toolbar, toasts and a cursor tooltip. */
 export class Hud {
   readonly root = el('div', 'hud');
-  private money = el('span', 'stat-value');
+  private stats: Record<string, HTMLElement> = {};
   private toolbar = el('div', 'toolbar');
   private toasts = el('div', 'toasts');
   private tip = el('div', 'cursor-tip');
   private buttons = new Map<ToolId, HTMLButtonElement>();
+  private speedButtons: HTMLButtonElement[] = [];
+  private lastSpeed = 1;
+  readonly topbar = el('div', 'topbar');
 
   constructor(
-    private world: World,
+    private game: Game,
     private tools: ToolController,
   ) {
-    const top = el('div', 'topbar');
-    const moneyStat = el('div', 'stat');
-    moneyStat.append(el('span', 'stat-label', 'Budget'), this.money);
-    top.append(el('div', 'brand', '🚦 Traffic Lights'), moneyStat);
-    this.root.append(top, this.toolbar, this.toasts, this.tip);
+    this.topbar.append(el('div', 'brand', '🚦 Traffic Lights'));
+    this.addStat('money', 'Budget');
+    this.addStat('pop', 'Population');
+    this.addStat('jobs', 'Jobs');
+    this.addStat('cars', 'Vehicles');
+    this.addStat('flow', 'Traffic flow');
+
+    const speed = el('div', 'speed panel');
+    SPEEDS.forEach((s, i) => {
+      const b = el('button', 'speed-btn', s.label);
+      b.title = s.speed === 0 ? 'Pause (Space)' : `${s.speed}× speed`;
+      b.addEventListener('click', () => this.setSpeed(s.speed));
+      this.speedButtons[i] = b;
+      speed.append(b);
+    });
+    this.topbar.append(speed);
+    this.root.append(this.topbar, this.toolbar, this.toasts, this.tip);
 
     for (const t of TOOLS) {
       const b = el('button', 'tool');
@@ -50,15 +66,34 @@ export class Hud {
       this.buttons.set(t.id, b);
     }
     window.addEventListener('keydown', (e) => {
+      if (e.target instanceof HTMLInputElement) return;
       const t = TOOLS.find((d) => d.key === e.key);
       if (t) this.selectTool(t.id);
       if (e.key === 'Escape') this.tools.cancel();
+      if (e.key === ' ') {
+        e.preventDefault();
+        this.setSpeed(this.game.speed === 0 ? this.lastSpeed : 0);
+      }
     });
 
-    world.events.on('moneyChanged', () => this.updateMoney());
-    world.events.on('message', (m) => this.toast(m.text, m.kind));
-    this.updateMoney();
+    game.world.events.on('message', (m) => this.toast(m.text, m.kind));
     this.selectTool(tools.tool);
+    this.setSpeed(1);
+    this.update();
+  }
+
+  private addStat(key: string, label: string): void {
+    const s = el('div', 'stat');
+    const v = el('span', 'stat-value');
+    s.append(el('span', 'stat-label', label), v);
+    this.stats[key] = v;
+    this.topbar.append(s);
+  }
+
+  setSpeed(speed: number): void {
+    if (speed > 0) this.lastSpeed = speed;
+    this.game.speed = speed;
+    SPEEDS.forEach((s, i) => this.speedButtons[i].classList.toggle('active', s.speed === speed));
   }
 
   selectTool(id: ToolId): void {
@@ -66,9 +101,18 @@ export class Hud {
     for (const [k, b] of this.buttons) b.classList.toggle('active', k === id);
   }
 
-  private updateMoney(): void {
-    this.money.textContent = `$${Math.floor(this.world.money).toLocaleString()}`;
-    this.money.classList.toggle('negative', this.world.money < 0);
+  /** Refresh live stats; call a few times per second. */
+  update(): void {
+    const w = this.game.world;
+    const t = w.buildings.totals();
+    const flow = this.game.trips.stats.flow;
+    this.stats.money.textContent = `$${Math.floor(w.money).toLocaleString()}`;
+    this.stats.money.classList.toggle('negative', w.money < 0);
+    this.stats.pop.textContent = t.residents.toLocaleString();
+    this.stats.jobs.textContent = t.jobs.toLocaleString();
+    this.stats.cars.textContent = String(this.game.traffic.vehicles.length);
+    this.stats.flow.textContent = `${Math.round(flow * 100)}%`;
+    this.stats.flow.className = `stat-value ${flow > 0.7 ? 'good' : flow > 0.45 ? 'ok' : 'bad'}`;
   }
 
   toast(text: string, kind: 'info' | 'warn' | 'good' = 'info'): void {
