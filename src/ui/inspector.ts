@@ -6,6 +6,7 @@ import { Axis } from '../sim/signal';
 import { COSTS, STOP_LABEL } from '../sim/world';
 import { TAXIS_PER_STAND } from '../sim/hail';
 import { el } from './dom';
+import { adviseJam } from '../game/advice';
 
 const KIND_LABEL = { home: '🏠 Home', work: '🏢 Workplace', shop: '🛍️ Shop' } as const;
 
@@ -69,6 +70,18 @@ export class Inspector {
       else if (w.isJunction(t.x, t.z)) this.buildJunction();
       else if (w.grid.isRoad(t.x, t.z)) this.buildRoad();
       else this.buildEmpty();
+      if (w.grid.isRoad(t.x, t.z)) {
+        this.jamLine = el('div', 'jam-advice');
+        this.body.prepend(this.jamLine);
+      } else this.jamLine = null;
+    }
+    if (this.jamLine) {
+      const jam = this.game.jams.find((j) => j.tile === idx);
+      if (jam) {
+        const a = adviseJam(w, idx, this.game.progression.unlocked);
+        this.jamLine.textContent = `🚨 Bottleneck: ${jam.vehicles} stuck here. Suggestion: ${a.tip}.`;
+        this.jamLine.style.display = 'block';
+      } else this.jamLine.style.display = 'none';
     }
     this.updateLive();
   }
@@ -81,6 +94,7 @@ export class Inspector {
   }
 
   private live: Array<() => void> = [];
+  private jamLine: HTMLElement | null = null;
 
   private updateLive(): void {
     for (const f of this.live) f();
