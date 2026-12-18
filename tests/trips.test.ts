@@ -12,7 +12,7 @@ function setup() {
   world.buildings.add('work', 16, 11);
   world.events.emit('buildingsChanged', undefined);
   const game = new Game(world);
-  game.city.interval = 1e9; // freeze growth
+  game.progression.growthInterval = () => Infinity; // freeze growth
   return { world, game };
 }
 
