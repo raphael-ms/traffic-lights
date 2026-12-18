@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { Game } from '../src/game/game';
+import { World } from '../src/sim/world';
+
+function setup() {
+  const world = new World(20, 20, 5000, 7);
+  const tiles = [];
+  for (let x = 2; x <= 17; x++) tiles.push({ x, z: 10 });
+  world.buildRoads(tiles);
+  world.buildings.add('home', 3, 9);
+  world.buildings.add('home', 4, 9);
+  world.buildings.add('work', 16, 11);
+  world.events.emit('buildingsChanged', undefined);
+  const game = new Game(world);
+  game.city.interval = 1e9; // freeze growth
+  return { world, game };
+}
+
+describe('TripManager', () => {
+  it('generates commutes that complete and earn money', () => {
+    const { world, game } = setup();
+    const before = world.money;
+    for (let i = 0; i < 30 * 120; i++) game.update(1 / 30);
+    expect(game.trips.stats.completed).toBeGreaterThan(3);
+    expect(world.money).toBeGreaterThan(before);
+    expect(game.trips.stats.flow).toBeGreaterThan(0.5);
+  });
+
+  it('does not route between disconnected networks', () => {
+    const { world, game } = setup();
+    const b = world.buildings.add('work', 10, 2)!;
+    world.buildRoads([{ x: 10, z: 3 }, { x: 11, z: 3 }]);
+    const home = world.buildings.list[0];
+    expect(game.trips.request({ from: home.id, to: b.id, purpose: 'commute' })).toBe(false);
+  });
+});

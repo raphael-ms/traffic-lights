@@ -1,0 +1,188 @@
+import { Building, BuildingKind, capacityOf } from './buildings';
+import { findPath, roadComponents } from './pathfind';
+import { TrafficSim } from './traffic';
+import { Vehicle } from './vehicle';
+import { World } from './world';
+
+export type TripPurpose = 'commute' | 'shop' | 'return';
+
+export interface Trip {
+  from: number;
+  to: number;
+  purpose: TripPurpose;
+}
+
+interface Pending {
+  trip: Trip;
+  path: number[];
+  queuedAt: number;
+}
+
+interface Scheduled {
+  at: number;
+  trip: Trip;
+}
+
+export const CAR_COLORS = [0xe63946, 0x1d3557, 0xf1faee, 0x457b9d, 0xffb703, 0x2a9d8f, 0x6d6875, 0x264653, 0xe76f51, 0x8ecae6];
+
+/** Trips generated per resident per second. */
+export const TRIP_RATE = 1 / 100;
+/** Give up on a queued spawn after this many seconds without room. */
+const SPAWN_TIMEOUT = 20;
+
+export interface TripStats {
+  completed: number;
+  gaveUp: number;
+  /** Exponential moving average of ideal/actual trip time, 0..1. */
+  flow: number;
+  income: number;
+}
+
+/** Generates trips between buildings and turns them into vehicles. */
+export class TripManager {
+  readonly stats: TripStats = { completed: 0, gaveUp: 0, flow: 1, income: 0 };
+  private pending: Pending[] = [];
+  private scheduled: Scheduled[] = [];
+  private comp: Int32Array | null = null;
+  private destByComp = new Map<number, { kinds: Record<BuildingKind, Building[]> }>();
+  private acc = 0;
+  /** Multiplies trip generation (time-of-day, difficulty). */
+  rateScale = 1;
+
+  constructor(
+    private world: World,
+    private traffic: TrafficSim,
+  ) {
+    world.events.on('roadsChanged', () => this.invalidate());
+    world.events.on('buildingsChanged', () => this.invalidate());
+  }
+
+  invalidate(): void {
+    this.comp = null;
+  }
+
+  private ensureIndex(): Int32Array {
+    if (this.comp) return this.comp;
+    const g = this.world.grid;
+    this.comp = roadComponents(g);
+    this.destByComp.clear();
+    for (const b of this.world.buildings.list) {
+      const a = this.world.buildings.accessTile(b);
+      if (!a) continue;
+      const c = this.comp[g.idx(a.x, a.z)];
+      let e = this.destByComp.get(c);
+      if (!e) {
+        e = { kinds: { home: [], work: [], shop: [] } };
+        this.destByComp.set(c, e);
+      }
+      e.kinds[b.kind].push(b);
+    }
+    return this.comp;
+  }
+
+  private accessIdx(b: Building): number {
+    const a = this.world.buildings.accessTile(b);
+    return a ? this.world.grid.idx(a.x, a.z) : -1;
+  }
+
+  private pickWeighted(list: Building[]): Building | null {
+    if (list.length === 0) return null;
+    let total = 0;
+    for (const b of list) total += capacityOf(b);
+    let r = this.world.rng.next() * total;
+    for (const b of list) {
+      r -= capacityOf(b);
+      if (r <= 0) return b;
+    }
+    return list[list.length - 1];
+  }
+
+  /** Plan and queue a trip; returns false if no route exists. */
+  request(trip: Trip): boolean {
+    const store = this.world.buildings;
+    const from = store.list.find((b) => b.id === trip.from);
+    const to = store.list.find((b) => b.id === trip.to);
+    if (!from || !to) return false;
+    const a = this.accessIdx(from);
+    const b = this.accessIdx(to);
+    if (a < 0 || b < 0 || a === b) return false;
+    const path = findPath(this.world.grid, a, b, this.traffic.density);
+    if (!path || path.length < 2) return false;
+    this.pending.push({ trip, path, queuedAt: this.traffic.time });
+    return true;
+  }
+
+  private generate(dt: number): void {
+    const comp = this.ensureIndex();
+    const rng = this.world.rng;
+    const g = this.world.grid;
+    for (const home of this.world.buildings.list) {
+      if (home.kind !== 'home' || home.facing === -1) continue;
+      const p = capacityOf(home) * TRIP_RATE * this.rateScale * dt;
+      if (!rng.chance(p)) continue;
+      const a = this.world.buildings.accessTile(home)!;
+      const group = this.destByComp.get(comp[g.idx(a.x, a.z)]);
+      if (!group) continue;
+      const toShop = rng.chance(0.3) && group.kinds.shop.length > 0;
+      const dest = this.pickWeighted(toShop ? group.kinds.shop : group.kinds.work);
+      if (!dest) continue;
+      this.request({ from: home.id, to: dest.id, purpose: toShop ? 'shop' : 'commute' });
+    }
+  }
+
+  update(dt: number): void {
+    const now = this.traffic.time;
+    this.acc += dt;
+    if (this.acc >= 0.5) {
+      this.generate(this.acc);
+      this.acc = 0;
+    }
+    // Return trips that are due.
+    for (let i = this.scheduled.length - 1; i >= 0; i--) {
+      if (this.scheduled[i].at <= now) {
+        this.request(this.scheduled[i].trip);
+        this.scheduled.splice(i, 1);
+      }
+    }
+    // Try to place queued vehicles.
+    for (let i = this.pending.length - 1; i >= 0; i--) {
+      const p = this.pending[i];
+      const color = CAR_COLORS[this.world.rng.int(CAR_COLORS.length)];
+      if (this.traffic.spawn(p.path, { color, trip: p.trip })) {
+        this.pending.splice(i, 1);
+      } else if (now - p.queuedAt > SPAWN_TIMEOUT) {
+        this.pending.splice(i, 1);
+        this.recordFailure();
+      }
+    }
+  }
+
+  get queued(): number {
+    return this.pending.length;
+  }
+
+  onArrive(v: Vehicle): void {
+    const trip = v.trip as Trip | undefined;
+    if (!trip) return;
+    const actual = Math.max(0.001, this.traffic.time - v.startTime);
+    const ratio = Math.min(1, v.idealTime / actual);
+    this.stats.flow = this.stats.flow * 0.95 + ratio * 0.05;
+    this.stats.completed++;
+    const fare = 2 + 0.25 * v.path.length;
+    this.stats.income += fare;
+    this.world.earn(fare);
+    if (trip.purpose !== 'return') {
+      const delay = trip.purpose === 'shop' ? 6 + this.world.rng.next() * 8 : 15 + this.world.rng.next() * 20;
+      this.scheduled.push({ at: this.traffic.time + delay, trip: { from: trip.to, to: trip.from, purpose: 'return' } });
+    }
+  }
+
+  onGiveUp(): void {
+    this.recordFailure();
+  }
+
+  private recordFailure(): void {
+    this.stats.gaveUp++;
+    this.stats.flow *= 0.95;
+  }
+}
