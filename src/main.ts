@@ -34,6 +34,11 @@ import { RainView } from './render/rain';
 import { GameMode, NewGameDialog } from './ui/newGame';
 import { UndoStack } from './game/undo';
 import { LosBadgeView } from './render/losBadges';
+import { Cloud } from './online/cloud';
+import { decideSync, markerOf, syncMarker } from './online/sync';
+import { LeaderboardDialog } from './ui/leaderboard';
+import { CloudChoiceDialog } from './ui/cloudChoice';
+import { isRankable } from './game/run';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -149,7 +154,9 @@ hud.onJamClick = (tile) => {
   view.camera.position.x += dx;
   view.camera.position.z += dz;
 };
-const autosave = () => storage.save(serialize(game));
+/** Set once the page is about to reload into another city; stops saves from overwriting it. */
+let leaving = false;
+const autosave = () => !leaving && storage.save(serialize(game));
 setInterval(autosave, 20000);
 window.addEventListener('beforeunload', autosave);
 const undo = new UndoStack(world);
@@ -171,6 +178,7 @@ const newGame = new NewGameDialog();
 document.body.append(newGame.root);
 hud.onNewGame = () => newGame.show();
 newGame.onPick = (mode) => {
+  leaving = true;
   window.removeEventListener('beforeunload', autosave);
   storage.clear();
   tutorial.reset();
@@ -195,6 +203,75 @@ game.progression.events.on('stageAdvanced', (s) => {
   hud.markNew(s.unlocks);
 });
 document.body.append(hud.root);
+
+// Online: leaderboard, sign-in and cloud saves. Hidden when Supabase isn't configured.
+const cloud = new Cloud();
+const currentRun = () =>
+  game.progression.sandbox ? null : game.run.summary(world.buildings.totals().residents, game.trips.stats.flow);
+/** True once this device's city is the one the cloud should hold. */
+let cloudReady = false;
+const submitRun = () => {
+  const r = currentRun();
+  if (cloud.player && r && isRankable(r)) void cloud.submitRun(r);
+};
+const pushCloud = async () => {
+  if (!cloud.player || !cloudReady || leaving) return;
+  const d = serialize(game);
+  if (await cloud.pushSave(d)) syncMarker.save(markerOf(d));
+};
+if (cloud.enabled) {
+  const board = new LeaderboardDialog(cloud);
+  board.currentRun = currentRun;
+  document.body.append(board.root);
+  hud.addMenuButton('🏆', 'Leaderboard and account (L)', () => board.toggle());
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement) return;
+    if (e.key === 'l' || e.key === 'L') board.toggle();
+  });
+  const choice = new CloudChoiceDialog();
+  document.body.append(choice.root);
+  const loadCloud = (d: typeof saved) => {
+    if (!d) return;
+    leaving = true;
+    window.removeEventListener('beforeunload', autosave);
+    storage.save(d);
+    syncMarker.save(markerOf(d));
+    location.reload();
+  };
+  let syncedFor: string | null = null;
+  cloud.events.on('player', async (p) => {
+    if (!p) {
+      cloudReady = false;
+      syncedFor = null;
+      return;
+    }
+    if (syncedFor === p.id) return;
+    syncedFor = p.id;
+    const remote = await cloud.pullSave();
+    const local = serialize(game);
+    const decision = decideSync(local, remote, syncMarker.load());
+    if (decision !== 'push' && remote) {
+      const pick = await choice.ask(local, remote, decision === 'offer-cloud');
+      if (pick === 'cloud') return loadCloud(remote);
+    }
+    cloudReady = true;
+    hud.toast(`☁️ Signed in as ${p.name}. Your city syncs to the cloud.`, 'good');
+    await pushCloud();
+    submitRun();
+  });
+  game.progression.events.on('stageAdvanced', () => {
+    submitRun();
+    void pushCloud();
+  });
+  setInterval(() => {
+    submitRun();
+    void pushCloud();
+  }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void pushCloud();
+  });
+}
+
 let uiTimer = 0;
 const vehicleView = new VehicleView();
 view.scene.add(vehicleView.group);
