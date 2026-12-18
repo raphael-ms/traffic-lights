@@ -1,3 +1,4 @@
+import { ACHIEVEMENTS, Achievements } from '../game/achievements';
 import { History, ModeSplit, Sample } from '../game/history';
 import { el } from './dom';
 
@@ -33,8 +34,13 @@ export class ReportPanel {
   private bar = el('div', 'mode-bar');
   private legend = el('div', 'mode-legend');
   private visible = false;
+  private badgeTitle = el('div', 'help-section');
+  private badges = el('div', 'badges');
 
-  constructor(private history: History) {
+  constructor(
+    private history: History,
+    private achievements?: Achievements,
+  ) {
     const head = el('div', 'panel-head');
     const close = el('button', 'panel-close', '×');
     close.addEventListener('click', () => this.toggle(false));
@@ -54,6 +60,7 @@ export class ReportPanel {
       this.values.push(value);
     }
     this.root.append(el('div', 'help-section', 'How people get around'), this.bar, this.legend);
+    if (achievements) this.root.append(this.badgeTitle, this.badges);
     this.root.style.display = 'none';
   }
 
@@ -71,6 +78,7 @@ export class ReportPanel {
       this.values[i].textContent = last ? c.format(last[c.key]) : '–';
       this.draw(this.canvases[i], s.map((x) => x[c.key]), c);
     });
+    this.updateBadges();
     const m = this.history.modes();
     const total = MODES.reduce((n, x) => n + m[x.key], 0) || 1;
     this.bar.replaceChildren(
@@ -89,6 +97,22 @@ export class ReportPanel {
         dot.style.background = x.color;
         item.append(dot, `${x.label} ${Math.round((m[x.key] / total) * 100)}%`);
         return item;
+      }),
+    );
+  }
+
+  private updateBadges(): void {
+    const a = this.achievements;
+    if (!a) return;
+    this.badgeTitle.textContent = `🏆 Achievements ${a.earned.size} / ${ACHIEVEMENTS.length}`;
+    if (this.badges.childElementCount === ACHIEVEMENTS.length && this.badges.dataset.n === String(a.earned.size)) return;
+    this.badges.dataset.n = String(a.earned.size);
+    this.badges.replaceChildren(
+      ...ACHIEVEMENTS.map((x) => {
+        const got = a.earned.has(x.id);
+        const b = el('div', `badge${got ? ' got' : ''}`, x.icon);
+        b.title = `${x.name}: ${x.hint}${got ? ' ✓' : ''}`;
+        return b;
       }),
     );
   }
