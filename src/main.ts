@@ -94,7 +94,11 @@ game.happenings.events.on('started', (h) => {
   sound.play('good');
 });
 game.happenings.events.on('ended', () => happeningView.show(null));
-const report = new ReportPanel(game.history);
+const report = new ReportPanel(game.history, game.achievements);
+game.achievements.events.on('earned', (a) => {
+  hud.toast(`🏆 ${a.icon} ${a.name}: ${a.hint}`, 'good');
+  sound.play('stage');
+});
 hud.root.append(report.root);
 hud.onReport = () => report.toggle();
 hud.onToggleHeatmap = () => {

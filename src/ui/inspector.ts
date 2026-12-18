@@ -205,6 +205,7 @@ export class Inspector {
             : `Green wave ${arrow}: ${r.coordinated} light${r.coordinated === 1 ? '' : 's'} retimed`;
         if (r.skippedAdaptive > 0) text += ` (${r.skippedAdaptive} adaptive skipped)`;
         w.events.emit('message', { text, kind: r.coordinated === 0 ? 'warn' : 'good' });
+        if (r.coordinated > 0) this.game.tutorialFlags.add('greenWave');
       });
       row.append(b);
     }
