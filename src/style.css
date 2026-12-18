@@ -107,3 +107,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
   .tool-label { font-size: 10px; }
 }
 @media (max-width: 1500px) { .tutorial { bottom: 92px; } }
+.goals-event { margin-top: 10px; padding: 7px 9px; border-radius: 8px; background: #fff4d6; color: #7a5200; font-size: 12px; font-weight: 600; }

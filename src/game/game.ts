@@ -8,6 +8,7 @@ import { HailSystem, TAXI_UPKEEP } from '../sim/hail';
 import { detectJams, Jam } from '../sim/jams';
 import { DayClock } from '../sim/clock';
 import { History } from './history';
+import { Happenings } from '../sim/happenings';
 
 const STEP = 1 / 30;
 
@@ -19,6 +20,7 @@ export class Game {
   readonly progression: Progression;
   readonly transit: TransitSystem;
   readonly hail: HailSystem;
+  readonly happenings: Happenings;
   readonly clock = new DayClock();
   readonly history: History = new History(this);
   /** Simulation speed multiplier; 0 = paused. */
@@ -57,6 +59,8 @@ export class Game {
     this.hail = new HailSystem(world, this.traffic, this.trips);
     this.hail.taxiEnabled = () => this.progression.unlocked.has('taxi');
     this.hail.rideEnabled = () => this.progression.unlocked.has('rideshare');
+    this.happenings = new Happenings(world, this.trips);
+    this.happenings.enabled = () => this.progression.stageIndex >= 1;
     this.progression.extraUpkeep = () => this.transit.busCount * BUS_UPKEEP + this.hail.fleetSize * TAXI_UPKEEP;
     world.events.on('roadsChanged', () => {
       this.traffic.validatePaths();
@@ -119,6 +123,7 @@ export class Game {
     for (const s of this.world.signals.values()) s.update(dt);
     this.progression.update(dt);
     this.city.update(dt);
+    this.happenings.update(dt, this.traffic.time);
     this.trips.update(dt);
     this.transit.update(dt);
     this.hail.update();

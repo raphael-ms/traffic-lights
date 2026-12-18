@@ -12,10 +12,11 @@ export class GoalsPanel {
   private holdLine = el('div', 'goals-hold');
   private econ = el('div', 'goals-econ');
   private goalsBox = el('div', 'goals-list');
+  private eventLine = el('div', 'goals-event');
 
   constructor(private game: Game) {
     this.goalsBox.append(this.popBar.row, this.flowBar.row, this.holdLine);
-    this.root.append(this.title, this.blurb, this.goalsBox, this.econ);
+    this.root.append(this.title, this.blurb, this.goalsBox, this.eventLine, this.econ);
     game.progression.events.on('stageChanged', () => this.rebuild());
     this.rebuild();
   }
@@ -60,6 +61,13 @@ export class GoalsPanel {
       this.holdLine.textContent = `✨ Goals met! Advancing in ${Math.ceil(HOLD_TIME - g.hold)}s…`;
       this.holdLine.style.display = 'block';
     } else this.holdLine.style.display = 'none';
+    const h = this.game.happenings.current;
+    if (h) {
+      const left = Math.ceil(h.endsAt - this.game.traffic.time);
+      this.eventLine.textContent =
+        left > 0 ? `${h.title}: ${h.arrived} arrived · crowds for ${left}s more` : `${h.title}: ${h.arrived} of ${h.requested} arrived · wrapping up`;
+      this.eventLine.style.display = 'block';
+    } else this.eventLine.style.display = 'none';
     const net = p.lastIncome - p.lastUpkeep;
     this.econ.textContent =
       p.lastIncome || p.lastUpkeep
