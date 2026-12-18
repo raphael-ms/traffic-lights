@@ -1,0 +1,51 @@
+import { City } from '../sim/city';
+import { TrafficSim } from '../sim/traffic';
+import { TripManager } from '../sim/trips';
+import { World } from '../sim/world';
+
+const STEP = 1 / 30;
+
+/** Owns all simulation systems and advances them at a fixed step. */
+export class Game {
+  readonly traffic: TrafficSim;
+  readonly trips: TripManager;
+  readonly city: City;
+  /** Simulation speed multiplier; 0 = paused. */
+  speed = 1;
+  private acc = 0;
+  private densityTimer = 0;
+
+  constructor(readonly world: World) {
+    this.traffic = new TrafficSim(world.grid, {
+      onArrive: (v) => this.trips.onArrive(v),
+      onGiveUp: () => this.trips.onGiveUp(),
+    });
+    this.trips = new TripManager(world, this.traffic);
+    this.city = new City(world);
+    world.events.on('roadsChanged', () => {
+      this.traffic.validatePaths();
+    });
+  }
+
+  update(realDt: number): void {
+    this.acc += realDt * this.speed;
+    let steps = 0;
+    while (this.acc >= STEP && steps < 40) {
+      this.acc -= STEP;
+      steps++;
+      this.tick(STEP);
+    }
+    if (steps >= 40) this.acc = 0;
+  }
+
+  private tick(dt: number): void {
+    this.city.update(dt);
+    this.trips.update(dt);
+    this.traffic.step(dt);
+    this.densityTimer += dt;
+    if (this.densityTimer >= 1) {
+      this.densityTimer = 0;
+      this.traffic.updateDensity();
+    }
+  }
+}

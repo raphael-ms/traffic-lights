@@ -10,7 +10,8 @@ import { ToolController } from './game/tools';
 import { Hud } from './ui/hud';
 import { TileXZ } from './game/paths';
 import { BuildingView } from './render/buildings';
-import { City } from './sim/city';
+import { Game } from './game/game';
+import { VehicleView } from './render/vehicles';
 import { seedVillage } from './sim/scenario';
 
 const container = document.getElementById('app');
@@ -33,9 +34,12 @@ view.scene.add(buildingView.group);
 world.events.on('buildingsChanged', () => buildingView.rebuild());
 seedVillage(world);
 
-const city = new City(world);
+const game = new Game(world);
+const vehicleView = new VehicleView();
+view.scene.add(vehicleView.group);
 view.onFrame((dt) => {
-  city.update(dt);
+  game.update(dt);
+  vehicleView.update(game.traffic.vehicles);
   buildingView.updateWarnings(dt);
 });
 
@@ -102,5 +106,5 @@ canvas.addEventListener('contextmenu', (e) => {
 view.start();
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __game: unknown }).__game = { world, view, tools, city };
+  (window as unknown as { __game: unknown }).__game = { world, view, tools, game };
 }
