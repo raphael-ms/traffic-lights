@@ -3,7 +3,7 @@ import { World } from '../sim/world';
 import { Emitter } from '../sim/events';
 import { TripStats } from '../sim/trips';
 
-export type Unlock = 'bus' | 'roundabout' | 'taxi' | 'adaptive' | 'rideshare';
+export type Unlock = 'bus' | 'roundabout' | 'taxi' | 'adaptive' | 'avenue' | 'rideshare';
 
 export interface Stage {
   name: string;
@@ -50,9 +50,9 @@ export const STAGES: Stage[] = [
     maxLevel: 3,
     population: 900,
     flow: 0.55,
-    unlocks: ['taxi', 'adaptive'],
+    unlocks: ['taxi', 'adaptive', 'avenue'],
     grant: 4000,
-    blurb: 'Taxi stands and adaptive signals unlocked. Switch busy lights to Adaptive in the inspector.',
+    blurb: 'Avenues, taxi stands and adaptive signals unlocked. Upgrade busy corridors to avenues for double the lanes.',
   },
   {
     name: 'Metropolis',

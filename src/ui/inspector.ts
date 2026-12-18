@@ -249,7 +249,7 @@ export class Inspector {
     const w = this.game.world;
     const t = this.tile!;
     const idx = w.grid.idx(t.x, t.z);
-    this.title.textContent = '🛣️ Road';
+    this.title.textContent = w.avenues.has(idx) ? '🛤️ Avenue (2 lanes each way)' : '🛣️ Road';
     const n = this.row('Vehicles here', '');
     this.live = [() => (n.textContent = String(this.vehiclesOn(idx)))];
   }

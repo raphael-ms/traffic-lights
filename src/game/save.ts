@@ -19,6 +19,7 @@ export interface SaveData {
   signals: [number, number, number, number, SignalMode?][];
   stops: [number, StopKind][];
   roundabouts?: number[];
+  avenues?: number[];
   stage: number;
   flow: number;
   savedAt: number;
@@ -46,6 +47,7 @@ export function serialize(game: Game): SaveData {
     signals: [...w.signals].map(([idx, s]) => [idx, s.green[0], s.green[1], s.offset, s.mode]),
     stops: [...w.stops],
     roundabouts: [...w.roundabouts],
+    avenues: [...w.avenues],
     stage: game.progression.stageIndex,
     flow: game.trips.stats.flow,
     savedAt: Date.now(),
@@ -71,6 +73,7 @@ export function restore(game: Game, d: SaveData): boolean {
   for (const [idx, g0, g1, offset, mode] of d.signals) w.signals.set(idx, new TrafficSignal([g0, g1], offset, mode ?? 'fixed'));
   for (const [idx, kind] of d.stops) w.stops.set(idx, kind);
   for (const idx of d.roundabouts ?? []) w.roundabouts.add(idx);
+  for (const idx of d.avenues ?? []) w.avenues.add(idx);
   w.money = d.money;
   w.rng.state = d.rng;
   game.trips.stats.flow = d.flow;

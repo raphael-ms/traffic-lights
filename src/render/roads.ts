@@ -21,7 +21,10 @@ export class RoadView {
     white: new THREE.MeshBasicMaterial({ color: 0xf4f4f4 }),
   };
 
-  constructor(private grid: Grid) {}
+  constructor(
+    private grid: Grid,
+    private avenues: Set<number> = new Set(),
+  ) {}
 
   rebuild(): void {
     for (const m of this.meshes) {
@@ -51,7 +54,26 @@ export class RoadView {
         }
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(parts.curb, 0.1, 0.05, 0.1, c.x + sx * 0.45, 0.025, c.z + sz * 0.45);
 
-        if (n <= 2) {
+        const avenue = this.avenues.has(g.idx(x, z));
+        if (n <= 2 && avenue) {
+          // Double yellow centre line and dashed white lane dividers.
+          for (const d of DIRS) {
+            if (!(mask & (1 << d))) continue;
+            const along = DZ[d] !== 0;
+            const px = along ? 1 : 0;
+            const pz = along ? 0 : 1;
+            const mx = c.x + DX[d] * 0.25;
+            const mz = c.z + DZ[d] * 0.25;
+            for (const off of [-0.025, 0.025]) {
+              box(parts.yellow, along ? 0.015 : 0.5, 0.004, along ? 0.5 : 0.015, mx + px * off, ROAD_Y + 0.002, mz + pz * off);
+            }
+            for (const off of [-0.25, 0.25]) {
+              const dx = c.x + DX[d] * 0.3 + px * off;
+              const dz = c.z + DZ[d] * 0.3 + pz * off;
+              box(parts.white, along ? 0.02 : 0.16, 0.004, along ? 0.16 : 0.02, dx, ROAD_Y + 0.002, dz);
+            }
+          }
+        } else if (n <= 2) {
           for (const d of DIRS) {
             if (!(mask & (1 << d))) continue;
             const along = DZ[d] !== 0;

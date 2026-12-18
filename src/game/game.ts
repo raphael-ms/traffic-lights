@@ -48,6 +48,7 @@ export class Game {
         else if (v.kind === 'taxi' || v.kind === 'rideshare') this.hail.onStop(v);
       },
     });
+    this.traffic.avenues = world.avenues;
     this.trips = new TripManager(world, this.traffic);
     this.city = new City(world);
     this.progression = new Progression(world, this.city, this.trips.stats);

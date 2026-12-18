@@ -3,6 +3,13 @@ import { DX, DZ, Dir, opposite, turnRight } from './grid';
 /** Distance from road center to lane center (right-hand traffic). */
 export const LANE_OFFSET = 0.22;
 
+/**
+ * Lane positions, as indices into LANE_OFFSETS: 0 = the single lane of a
+ * normal road, 1 = outer (kerb) lane of an avenue, 2 = inner avenue lane.
+ */
+export type LanePos = 0 | 1 | 2;
+export const LANE_OFFSETS = [LANE_OFFSET, 0.36, 0.13] as const;
+
 export interface Vec2 {
   x: number;
   z: number;
@@ -28,14 +35,13 @@ function rightOf(d: Dir): Vec2 {
   return { x: DX[r], z: DZ[r] };
 }
 
-function buildCurve(inDir: Dir, outDir: Dir): LaneCurve {
+function buildCurve(inDir: Dir, outDir: Dir, oi: number, oo: number): LaneCurve {
   const hi = { x: DX[inDir], z: DZ[inDir] };
   const ho = { x: DX[outDir], z: DZ[outDir] };
   const ri = rightOf(inDir);
   const ro = rightOf(outDir);
-  const o = LANE_OFFSET;
-  const p0 = { x: -hi.x * 0.5 + ri.x * o, z: -hi.z * 0.5 + ri.z * o };
-  const p2 = { x: ho.x * 0.5 + ro.x * o, z: ho.z * 0.5 + ro.z * o };
+  const p0 = { x: -hi.x * 0.5 + ri.x * oi, z: -hi.z * 0.5 + ri.z * oi };
+  const p2 = { x: ho.x * 0.5 + ro.x * oo, z: ho.z * 0.5 + ro.z * oo };
   let p1: Vec2;
   if (inDir === outDir) {
     p1 = { x: (p0.x + p2.x) / 2, z: (p0.z + p2.z) / 2 };
@@ -43,7 +49,8 @@ function buildCurve(inDir: Dir, outDir: Dir): LaneCurve {
     // U-turn: bulge forward past the tile center.
     p1 = { x: hi.x * 0.55, z: hi.z * 0.55 };
   } else {
-    p1 = { x: (ri.x + ro.x) * o, z: (ri.z + ro.z) * o };
+    // Corner where the entry lane line meets the exit lane line.
+    p1 = { x: ri.x * oo + ro.x * oi, z: ri.z * oo + ro.z * oi };
   }
   const curve = { p0, p1, p2, length: 0 };
   curve.length = measure(curve);
@@ -72,10 +79,16 @@ function measure(c: LaneCurve): number {
 }
 
 const CACHE: LaneCurve[] = [];
-for (let i = 0; i < 4; i++) for (let o = 0; o < 4; o++) CACHE[i * 4 + o] = buildCurve(i as Dir, o as Dir);
+const key = (i: Dir, o: Dir, li: LanePos, lo: LanePos) => ((i * 4 + o) * 3 + li) * 3 + lo;
+for (let i = 0; i < 4; i++)
+  for (let o = 0; o < 4; o++)
+    for (let li = 0; li < 3; li++)
+      for (let lo = 0; lo < 3; lo++)
+        CACHE[key(i as Dir, o as Dir, li as LanePos, lo as LanePos)] = buildCurve(i as Dir, o as Dir, LANE_OFFSETS[li], LANE_OFFSETS[lo]);
 
-export function laneCurve(inDir: Dir, outDir: Dir): LaneCurve {
-  return CACHE[inDir * 4 + outDir];
+/** Lane curve through a tile, entering in lane `li` and leaving in lane `lo`. */
+export function laneCurve(inDir: Dir, outDir: Dir, li: LanePos = 0, lo: LanePos = 0): LaneCurve {
+  return CACHE[key(inDir, outDir, li, lo)];
 }
 
 /**
@@ -116,8 +129,8 @@ function samplePolyline(pts: Vec2[], cum: number[], s: number, pos: Vec2): numbe
 /** Radius of the circulating lane on a roundabout tile. */
 export const RING_RADIUS = 0.31;
 
-function buildRoundaboutCurve(inDir: Dir, outDir: Dir): LaneCurve {
-  const base = laneCurve(inDir, outDir);
+function buildRoundaboutCurve(inDir: Dir, outDir: Dir, li: LanePos, lo: LanePos): LaneCurve {
+  const base = laneCurve(inDir, outDir, li, lo);
   const p0 = base.p0;
   const p2 = base.p2;
   const thIn = Math.atan2(p0.z, p0.x);
@@ -141,8 +154,12 @@ function buildRoundaboutCurve(inDir: Dir, outDir: Dir): LaneCurve {
 }
 
 const RING_CACHE: LaneCurve[] = [];
-for (let i = 0; i < 4; i++) for (let o = 0; o < 4; o++) RING_CACHE[i * 4 + o] = buildRoundaboutCurve(i as Dir, o as Dir);
+for (let i = 0; i < 4; i++)
+  for (let o = 0; o < 4; o++)
+    for (let li = 0; li < 3; li++)
+      for (let lo = 0; lo < 3; lo++)
+        RING_CACHE[key(i as Dir, o as Dir, li as LanePos, lo as LanePos)] = buildRoundaboutCurve(i as Dir, o as Dir, li as LanePos, lo as LanePos);
 
-export function roundaboutCurve(inDir: Dir, outDir: Dir): LaneCurve {
-  return RING_CACHE[inDir * 4 + outDir];
+export function roundaboutCurve(inDir: Dir, outDir: Dir, li: LanePos = 0, lo: LanePos = 0): LaneCurve {
+  return RING_CACHE[key(inDir, outDir, li, lo)];
 }

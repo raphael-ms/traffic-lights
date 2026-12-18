@@ -1,5 +1,5 @@
 import { Dir } from './grid';
-import { LaneCurve } from './lanes';
+import { LaneCurve, LanePos } from './lanes';
 
 export type VehicleKind = 'car' | 'bus' | 'taxi' | 'rideshare';
 
@@ -16,6 +16,10 @@ export interface Vehicle {
   inDir: Dir;
   outDir: Dir;
   curve: LaneCurve;
+  /** Lane at the entry edge of the current tile. */
+  inLane: LanePos;
+  /** Lane at the exit edge of the current tile. */
+  outLane: LanePos;
   length: number;
   maxSpeed: number;
   color: number;

@@ -2,7 +2,7 @@ import { COSTS, StopKind, World } from '../sim/world';
 import { Tile } from '../sim/grid';
 import { lPath, TileXZ } from './paths';
 
-export type ToolId = 'select' | 'road' | 'signal' | 'roundabout' | StopKind | 'bulldoze';
+export type ToolId = 'select' | 'road' | 'avenue' | 'signal' | 'roundabout' | StopKind | 'bulldoze';
 
 const STOP_TOOLS: readonly ToolId[] = ['bus', 'taxi', 'rideshare'];
 
@@ -60,6 +60,12 @@ export class ToolController {
       return { tiles: [t], valid, label: valid(t) ? `$${COSTS[kind]}` : '' };
     }
     const tiles = lPath(a, b);
+    if (this.tool === 'avenue') {
+      const valid = (t: TileXZ) =>
+        this.world.grid.isRoad(t.x, t.z) || this.world.canBuildRoad(t.x, t.z);
+      const { cost } = this.world.avenuePlan(tiles);
+      return { tiles, valid, label: cost > 0 ? `$${cost}` : '' };
+    }
     if (this.tool === 'road') {
       const valid = (t: TileXZ) => this.world.canBuildRoad(t.x, t.z) || this.world.grid.isRoad(t.x, t.z);
       const newTiles = tiles.filter((t) => this.world.canBuildRoad(t.x, t.z)).length;
@@ -81,6 +87,7 @@ export class ToolController {
     if (!this.dragStart || !this.dragEnd) return;
     const tiles = lPath(this.dragStart, this.dragEnd);
     if (this.tool === 'road') this.world.buildRoads(tiles);
+    else if (this.tool === 'avenue') this.world.buildAvenues(tiles);
     else if (this.tool === 'signal') this.world.placeSignal(this.dragEnd.x, this.dragEnd.z);
     else if (this.tool === 'roundabout') this.world.placeRoundabout(this.dragEnd.x, this.dragEnd.z);
     else if (STOP_TOOLS.includes(this.tool)) this.world.placeStop(this.dragEnd.x, this.dragEnd.z, this.tool as StopKind);
