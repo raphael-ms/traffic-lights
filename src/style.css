@@ -111,3 +111,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .badges { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 6px; }
 .badge { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 17px; border-radius: 8px; background: #eef1f4; filter: grayscale(1); opacity: 0.35; cursor: default; }
 .badge.got { background: #fff4d6; filter: none; opacity: 1; box-shadow: inset 0 0 0 1.5px #ffd166; }
+/* phones */
+@media (max-width: 720px) {
+  .topbar { gap: 6px; left: 6px; right: 6px; top: 6px; flex-wrap: wrap; }
+  .stat { padding: 3px 7px; border-radius: 8px; }
+  .stat-label { font-size: 8px; }
+  .stat-value { font-size: 12px; }
+  .toolbar { left: 6px; right: 6px; transform: none; bottom: 6px; overflow-x: auto; justify-content: flex-start; }
+  .tool { width: 48px; flex: none; padding: 4px 2px; }
+  .tool-label { display: none; }
+  .goals { top: auto; bottom: 74px; left: 6px; width: 190px; padding: 8px 10px; font-size: 11px; }
+  .goals-blurb, .goals-econ { display: none; }
+  .tutorial { left: 6px; right: 6px; width: auto; bottom: auto; top: 150px; padding: 8px 10px; font-size: 12px; }
+  .inspector { top: auto; bottom: 74px; right: 6px; left: 6px; width: auto; max-height: 45vh; overflow: auto; }
+  .report { width: auto; left: 6px; right: 6px; transform: none; top: 140px; }
+  .toasts { top: 140px; width: calc(100% - 24px); }
+}

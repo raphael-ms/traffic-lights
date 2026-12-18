@@ -4,6 +4,8 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 /**
  * RTS-style camera: right-drag pans, middle-drag rotates, wheel zooms,
  * WASD/arrow keys pan. Left mouse is left free for build tools.
+ * On touch screens two fingers pinch-zoom and pan; one finger pans only while
+ * inspecting (see setOneFingerPan), so build tools can use it for dragging.
  */
 export function createCameraControls(camera: THREE.PerspectiveCamera, dom: HTMLElement): TickingControls {
   const controls = new MapControls(camera, dom);
@@ -20,6 +22,7 @@ export function createCameraControls(camera: THREE.PerspectiveCamera, dom: HTMLE
   controls.maxPolarAngle = Math.PI * 0.42;
   controls.minPolarAngle = Math.PI * 0.12;
   controls.target.set(0, 0, 0);
+  controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
 
   const keys = new Set<string>();
   window.addEventListener('keydown', (e) => {
@@ -50,7 +53,11 @@ export function createCameraControls(camera: THREE.PerspectiveCamera, dom: HTMLE
     }
     controls.update();
   };
+  (controls as TickingControls).setOneFingerPan = (on: boolean) => {
+    // A null gesture makes OrbitControls ignore single-finger touches.
+    controls.touches.ONE = on ? THREE.TOUCH.PAN : (null as unknown as THREE.TOUCH);
+  };
   return controls as TickingControls;
 }
 
-export type TickingControls = MapControls & { tick: (dt: number) => void };
+export type TickingControls = MapControls & { tick: (dt: number) => void; setOneFingerPan: (on: boolean) => void };
