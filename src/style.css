@@ -150,3 +150,21 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .worst-badge { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .worst-name { flex: 1; }
 .worst-delay { color: #52606d; font-variant-numeric: tabular-nums; }
+/* leaderboard and account */
+.leaderboard { width: 480px; }
+.lb-you { margin: 6px 0 10px; padding: 8px 10px; border-radius: 8px; background: #e7f0fd; font-weight: 600; }
+.lb-table { display: flex; flex-direction: column; gap: 2px; }
+.lb-row { display: grid; grid-template-columns: 30px 1fr auto 70px 70px; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 6px; font-size: 12px; }
+.lb-row:nth-child(odd) { background: #f5f7f9; }
+.lb-row.me { background: #fff4d6; box-shadow: inset 0 0 0 1.5px #ffd166; }
+.lb-rank { font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.lb-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-days, .lb-pop { color: #52606d; font-variant-numeric: tabular-nums; text-align: right; }
+.lb-gap { text-align: center; color: #8795a1; }
+.lb-input { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1.5px solid #d6dce2; border-radius: 8px; font: inherit; }
+.lb-input:focus { outline: none; border-color: #2f80ed; }
+.lb-status { min-height: 1em; margin-top: 8px; }
+@media (max-width: 720px) {
+  .lb-row { grid-template-columns: 26px 1fr auto 60px; }
+  .lb-pop { display: none; }
+}

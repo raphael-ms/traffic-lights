@@ -23,6 +23,9 @@ jobs:
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'
+          # Optional: set these repository variables to turn on the leaderboard and cloud saves.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

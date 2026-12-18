@@ -54,6 +54,7 @@ export class Hud {
   onToggleHeatmap: () => void = () => {};
   onJamClick: (tile: number) => void = () => {};
   private heatBtn!: HTMLButtonElement;
+  private menu!: HTMLElement;
   private lastJamToast = -Infinity;
   private knownJams = new Set<number>();
 
@@ -101,6 +102,7 @@ export class Hud {
     undoBtn.title = 'Undo last build (Ctrl/⌘+Z)';
     undoBtn.addEventListener('click', () => this.onUndo());
     menu.append(this.heatBtn, report, undoBtn, this.muteBtn, save, fresh, help);
+    this.menu = menu;
     this.topbar.append(menu);
     this.root.append(this.topbar, this.toolbar, this.toasts, this.tip);
 
@@ -193,6 +195,15 @@ export class Hud {
     this.stats.cars.textContent = String(this.game.traffic.vehicles.length);
     this.stats.flow.textContent = `${Math.round(flow * 100)}%`;
     this.stats.flow.className = `stat-value ${flow > 0.7 ? 'good' : flow > 0.45 ? 'ok' : 'bad'}`;
+  }
+
+  /** Add a button to the top menu, before the help button. */
+  addMenuButton(label: string, title: string, onClick: () => void): HTMLButtonElement {
+    const b = el('button', 'speed-btn', label);
+    b.title = title;
+    b.addEventListener('click', onClick);
+    this.menu.insertBefore(b, this.menu.lastElementChild);
+    return b;
   }
 
   setMuted(muted: boolean): void {

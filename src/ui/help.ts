@@ -31,6 +31,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['T', 'Traffic heatmap'],
       ['R', 'City report (charts and trip modes)'],
       ['M', 'Mute / unmute sound'],
+      ['L', 'Leaderboard and account (when online features are on)'],
       ['?', 'This help'],
     ],
   ],

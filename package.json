@@ -17,6 +17,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "three": "^0.187.0"
   },
   "devDependencies": {

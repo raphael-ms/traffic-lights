@@ -11,6 +11,7 @@ import { History } from './history';
 import { Happenings } from '../sim/happenings';
 import { Achievements } from './achievements';
 import { Weather } from '../sim/weather';
+import { RunTracker } from './run';
 
 const STEP = 1 / 30;
 
@@ -27,6 +28,8 @@ export class Game {
   readonly weather: Weather;
   readonly clock = new DayClock();
   readonly history: History = new History(this);
+  /** Campaign run identity and stage timeline for the leaderboard. */
+  readonly run = new RunTracker();
   /** Simulation speed multiplier; 0 = paused. */
   speed = 1;
   private acc = 0;
@@ -68,6 +71,9 @@ export class Game {
     this.achievements = new Achievements(this);
     this.weather = new Weather(world.seed);
     this.weather.enabled = () => this.progression.stageIndex >= 1;
+    this.progression.events.on('stageAdvanced', () => {
+      if (!this.progression.sandbox) this.run.reach(this.progression.stageIndex, this.clock.elapsed);
+    });
     this.progression.extraUpkeep = () => this.transit.busCount * BUS_UPKEEP + this.hail.fleetSize * TAXI_UPKEEP;
     world.events.on('roadsChanged', () => {
       this.traffic.validatePaths();

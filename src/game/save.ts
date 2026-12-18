@@ -27,6 +27,10 @@ export interface SaveData {
   achievements?: string[];
   oneWays?: [number, number][];
   sandbox?: boolean;
+  /** Campaign run id for the leaderboard. */
+  runId?: string;
+  /** Sim seconds at which each stage was reached. */
+  stageTimes?: number[];
 }
 
 export function serialize(game: Game): SaveData {
@@ -58,6 +62,8 @@ export function serialize(game: Game): SaveData {
     achievements: [...game.achievements.earned],
     oneWays: [...w.grid.oneWay],
     sandbox: game.progression.sandbox || undefined,
+    runId: game.run.id,
+    stageTimes: [...game.run.stageTimes],
   };
 }
 
@@ -88,6 +94,7 @@ export function restore(game: Game, d: SaveData): boolean {
   game.progression.sandbox = !!d.sandbox;
   game.progression.setStage(d.stage);
   game.achievements.restore(d.achievements);
+  game.run.restore(d.runId, d.stageTimes, game.progression.stageIndex, game.clock.elapsed);
   w.events.emit('roadsChanged', undefined);
   w.events.emit('buildingsChanged', undefined);
   w.events.emit('signalsChanged', undefined);

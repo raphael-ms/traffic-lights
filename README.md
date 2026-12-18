@@ -119,9 +119,34 @@ slowest junctions and tracks your achievements.
 | T | Traffic heatmap |
 | R | City report |
 | M | Mute / unmute |
+| L | Leaderboard and account |
 | ? | How to play |
 
 Your game saves to the browser automatically.
+
+## Leaderboard and cloud saves
+
+Press **🏆** (or **L**) to see the run ranking. Campaign runs rank by the
+highest stage reached, then by the fewest in-game days it took to get there.
+Sign in with an email link to put your runs on the board. While you're signed
+in, your city also syncs to the cloud, so you can carry on from another device.
+Sandbox games are not ranked.
+
+These features use [Supabase](https://supabase.com) and only appear when it's
+configured. To set it up:
+
+1. Create a Supabase project and run
+   `supabase/migrations/20261218000000_leaderboard_and_cloud_saves.sql` in its
+   SQL editor (or `supabase db push`).
+2. Under **Authentication → URL Configuration**, set the Site URL to where the
+   game is served and add it, plus `http://localhost:5173/`, to the redirect URLs.
+3. Copy `.env.example` to `.env.local` and fill in the project URL and
+   publishable (anon) key. For GitHub Pages, set the `NEXT_PUBLIC_SUPABASE_URL`
+   and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` repository variables.
+
+Scores are reported by the browser, so a determined player could fake one.
+The database only stops players from writing other players' runs or moving a
+run backwards.
 
 ## Development
 
@@ -139,7 +164,8 @@ The code lives in `src/`:
 | `sim/` | Headless simulation: grid, lanes, junctions, traffic, trips, transit, weather |
 | `game/` | Game loop, tools, progression, achievements, tutorial, saves, undo |
 | `render/` | The Three.js scene: roads, buildings, vehicles, signals, heatmap, day/night, rain |
-| `ui/` | DOM overlays: HUD, inspector, goals, report, help, dialogs, sound |
+| `ui/` | DOM overlays: HUD, inspector, goals, report, help, dialogs, sound, leaderboard |
+| `online/` | Supabase client: sign-in, run submission, leaderboard, cloud-save sync |
 
 Every merge to `main` deploys to GitHub Pages.
 
