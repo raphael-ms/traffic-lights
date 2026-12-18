@@ -46,6 +46,8 @@ export class Hud {
   onSave: () => void = () => {};
   onHelp: () => void = () => {};
   onReport: () => void = () => {};
+  onToggleMute: () => void = () => {};
+  private muteBtn!: HTMLButtonElement;
   onToggleHeatmap: () => void = () => {};
   onJamClick: (tile: number) => void = () => {};
   private heatBtn!: HTMLButtonElement;
@@ -89,7 +91,10 @@ export class Hud {
     const report = el('button', 'speed-btn', '📊');
     report.title = 'City report (R)';
     report.addEventListener('click', () => this.onReport());
-    menu.append(this.heatBtn, report, save, fresh, help);
+    this.muteBtn = el('button', 'speed-btn', '🔊');
+    this.muteBtn.addEventListener('click', () => this.onToggleMute());
+    this.setMuted(false);
+    menu.append(this.heatBtn, report, this.muteBtn, save, fresh, help);
     this.topbar.append(menu);
     this.root.append(this.topbar, this.toolbar, this.toasts, this.tip);
 
@@ -108,6 +113,7 @@ export class Hud {
       if (e.key === 'Escape') this.tools.cancel();
       if (e.key === 't' || e.key === 'T') this.onToggleHeatmap();
       if (e.key === 'r' || e.key === 'R') this.onReport();
+      if (e.key === 'm' || e.key === 'M') this.onToggleMute();
       if (e.key === ' ') {
         e.preventDefault();
         this.setSpeed(this.game.speed === 0 ? this.lastSpeed : 0);
@@ -174,6 +180,11 @@ export class Hud {
     this.stats.cars.textContent = String(this.game.traffic.vehicles.length);
     this.stats.flow.textContent = `${Math.round(flow * 100)}%`;
     this.stats.flow.className = `stat-value ${flow > 0.7 ? 'good' : flow > 0.45 ? 'ok' : 'bad'}`;
+  }
+
+  setMuted(muted: boolean): void {
+    this.muteBtn.textContent = muted ? '🔇' : '🔊';
+    this.muteBtn.title = muted ? 'Unmute sound (M)' : 'Mute sound (M)';
   }
 
   setHeatmap(on: boolean): void {
