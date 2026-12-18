@@ -128,3 +128,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
   .toasts { top: 140px; width: calc(100% - 24px); }
 }
 .goals-suppress { margin-top: 8px; padding: 6px 9px; border-radius: 8px; background: #fde8e6; color: #9b2c1f; font-size: 12px; font-weight: 600; }
+.jam-advice { margin: 2px 0 8px; padding: 7px 9px; border-radius: 8px; background: #fde8e6; color: #9b2c1f; font-size: 12px; font-weight: 600; }

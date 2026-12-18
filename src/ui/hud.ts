@@ -1,6 +1,7 @@
 import { Game } from '../game/game';
 import { ToolController, ToolId } from '../game/tools';
 import { el } from './dom';
+import { adviseJam } from '../game/advice';
 import { STAGES, Unlock } from '../game/progression';
 import { PERIOD_LABEL } from '../sim/clock';
 
@@ -198,7 +199,8 @@ export class Hud {
     this.knownJams = new Set(tiles);
     if (fresh.length === 0 || now - this.lastJamToast < 20) return;
     this.lastJamToast = now;
-    const t = this.toast(`🚨 Traffic jam forming! Click to look`, 'warn', 5000);
+    const a = adviseJam(this.game.world, fresh[0], this.game.progression.unlocked);
+    const t = this.toast(`🚨 Jam at ${a.place}: ${a.tip}. Click to look`, 'warn', 7000);
     t.classList.add('clickable');
     t.addEventListener('click', () => this.onJamClick(fresh[0]));
   }
