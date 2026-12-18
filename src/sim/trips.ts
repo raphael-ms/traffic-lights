@@ -35,6 +35,10 @@ export const WALK_DIST = 5;
 export const DENSITY_TRIP_FACTOR = [0, 1, 0.75, 0.55];
 /** Distance (tiles) at which a destination's attractiveness halves. */
 export const DISTANCE_DECAY = 12;
+/** Lowest share of car trips residents still make when traffic is at its worst. */
+export const MIN_DEMAND = 0.45;
+/** Flow at or above which nobody skips a trip; demand falls linearly below it. */
+export const SUPPRESS_BELOW = 0.75;
 /** Give up on a queued spawn after this many seconds without room. */
 const SPAWN_TIMEOUT = 20;
 
@@ -146,13 +150,24 @@ export class TripManager {
     return true;
   }
 
+  /**
+   * Share of car trips residents still make given current traffic flow. When
+   * the roads are badly jammed, people stay home, combine errands or travel
+   * later, which gives a congested network room to recover.
+   */
+  get demandFactor(): number {
+    const f = Math.max(0, Math.min(1, this.stats.flow / SUPPRESS_BELOW));
+    return MIN_DEMAND + (1 - MIN_DEMAND) * f;
+  }
+
   private generate(dt: number): void {
+    const suppress = this.demandFactor;
     const comp = this.ensureIndex();
     const rng = this.world.rng;
     const g = this.world.grid;
     for (const home of this.world.buildings.list) {
       if (home.kind !== 'home' || home.facing === -1) continue;
-      const p = capacityOf(home) * DENSITY_TRIP_FACTOR[home.level] * TRIP_RATE * this.rateScale * this.timeScale * dt;
+      const p = capacityOf(home) * DENSITY_TRIP_FACTOR[home.level] * TRIP_RATE * this.rateScale * this.timeScale * suppress * dt;
       if (!rng.chance(p)) continue;
       const a = this.world.buildings.accessTile(home)!;
       const group = this.destByComp.get(comp[g.idx(a.x, a.z)]);

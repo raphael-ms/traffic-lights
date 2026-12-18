@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/game';
+import { MIN_DEMAND, SUPPRESS_BELOW } from '../src/sim/trips';
 import { World } from '../src/sim/world';
 
 function setup() {
@@ -45,5 +46,20 @@ describe('walking and destination choice', () => {
     expect(game.trips.request({ from: home.id, to: shop.id, purpose: 'shop' })).toBe(true);
     expect(game.trips.stats.walked).toBe(before + 1);
     expect(game.trips.queued).toBe(0);
+  });
+});
+
+describe('trip suppression', () => {
+  it('residents skip car trips when flow is poor', () => {
+    const { game } = setup();
+    const stats = game.trips.stats;
+    stats.flow = 1;
+    expect(game.trips.demandFactor).toBe(1);
+    stats.flow = SUPPRESS_BELOW;
+    expect(game.trips.demandFactor).toBe(1);
+    stats.flow = 0;
+    expect(game.trips.demandFactor).toBe(MIN_DEMAND);
+    stats.flow = SUPPRESS_BELOW / 2;
+    expect(game.trips.demandFactor).toBeCloseTo((1 + MIN_DEMAND) / 2, 6);
   });
 });
