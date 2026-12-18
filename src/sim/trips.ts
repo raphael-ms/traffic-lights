@@ -48,6 +48,11 @@ export class TripManager {
   private acc = 0;
   /** Multiplies trip generation (time-of-day, difficulty). */
   rateScale = 1;
+  /**
+   * Alternative modes (transit, taxis). Each may claim a trip; return true
+   * to take it, in which case no private car is spawned.
+   */
+  readonly modes: Array<(trip: Trip, from: Building, to: Building) => boolean> = [];
 
   constructor(
     private world: World,
@@ -106,6 +111,7 @@ export class TripManager {
     const a = this.accessIdx(from);
     const b = this.accessIdx(to);
     if (a < 0 || b < 0 || a === b) return false;
+    for (const mode of this.modes) if (mode(trip, from, to)) return true;
     const path = findPath(this.world.grid, a, b, this.traffic.density);
     if (!path || path.length < 2) return false;
     this.pending.push({ trip, path, queuedAt: this.traffic.time });
@@ -164,11 +170,15 @@ export class TripManager {
   onArrive(v: Vehicle): void {
     const trip = v.trip as Trip | undefined;
     if (!trip) return;
-    const actual = Math.max(0.001, this.traffic.time - v.startTime);
-    const ratio = Math.min(1, v.idealTime / actual);
+    this.complete(trip, v.idealTime, this.traffic.time - v.startTime, v.path.length);
+  }
+
+  /** Record a finished trip (any mode): flow score, fare, and the return trip. */
+  complete(trip: Trip, idealTime: number, actualTime: number, distance: number, fareBonus = 1): void {
+    const ratio = Math.min(1, idealTime / Math.max(0.001, actualTime));
     this.stats.flow = this.stats.flow * 0.95 + ratio * 0.05;
     this.stats.completed++;
-    const fare = 2 + 0.25 * v.path.length;
+    const fare = (2 + 0.25 * distance) * fareBonus;
     this.stats.income += fare;
     this.world.earn(fare);
     if (trip.purpose !== 'return') {
@@ -181,7 +191,7 @@ export class TripManager {
     this.recordFailure();
   }
 
-  private recordFailure(): void {
+  recordFailure(): void {
     this.stats.gaveUp++;
     this.stats.flow *= 0.95;
   }

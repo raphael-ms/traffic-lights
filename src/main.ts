@@ -15,6 +15,7 @@ import { BuildingView } from './render/buildings';
 import { Game } from './game/game';
 import { VehicleView } from './render/vehicles';
 import { SignalView } from './render/signals';
+import { StopView } from './render/stops';
 import { seedVillage } from './sim/scenario';
 
 const container = document.getElementById('app');
@@ -43,6 +44,10 @@ world.events.on('signalsChanged', () => signalView.rebuild());
 world.events.on('roadsChanged', () => signalView.rebuild());
 world.events.on('areaChanged', () => ground.refresh());
 const game = new Game(world);
+const stopView = new StopView(world, (t) => game.transit.waitingAt(t));
+view.scene.add(stopView.group);
+world.events.on('stopsChanged', () => stopView.rebuild());
+world.events.on('roadsChanged', () => stopView.rebuild());
 const tools = new ToolController(world);
 const hud = new Hud(game, tools);
 const inspector = new Inspector(game);
@@ -60,6 +65,7 @@ view.onFrame((dt) => {
   if (uiTimer > 0.25) {
     uiTimer = 0;
     hud.update();
+    stopView.update();
     inspector.refresh();
     goals.update();
   }

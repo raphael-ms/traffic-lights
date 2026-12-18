@@ -7,15 +7,23 @@ import { TrafficSignal } from './signal';
 export const COSTS = {
   road: 10,
   signal: 150,
+  bus: 120,
+  taxi: 200,
+  rideshare: 250,
 } as const;
 
 export const REFUND_RATE = 0.5;
+
+export type StopKind = 'bus' | 'taxi' | 'rideshare';
+
+export const STOP_LABEL: Record<StopKind, string> = { bus: 'Bus stop', taxi: 'Taxi stand', rideshare: 'Ride-hail zone' };
 
 export type WorldEvents = {
   roadsChanged: void;
   buildingsChanged: void;
   signalsChanged: void;
   areaChanged: void;
+  stopsChanged: void;
   moneyChanged: number;
   message: { text: string; kind: 'info' | 'warn' | 'good' };
 };
@@ -28,6 +36,8 @@ export class World {
   readonly seed: number;
   readonly rng: Rng;
   readonly signals = new Map<number, TrafficSignal>();
+  /** Transit stops on road tiles, in placement order. */
+  readonly stops = new Map<number, StopKind>();
   money: number;
 
   constructor(size: number, startArea: number, money = 2000, seed = 12345) {
@@ -68,6 +78,49 @@ export class World {
     return true;
   }
 
+  canPlaceStop(x: number, z: number): boolean {
+    const g = this.grid;
+    return g.isRoad(x, z) && g.roadNeighborCount(x, z) <= 2 && !this.stops.has(g.idx(x, z));
+  }
+
+  placeStop(x: number, z: number, kind: StopKind): boolean {
+    if (!this.canPlaceStop(x, z)) {
+      this.events.emit('message', { text: `${STOP_LABEL[kind]}s go on plain road tiles, not junctions`, kind: 'warn' });
+      return false;
+    }
+    if (!this.spend(COSTS[kind])) {
+      this.events.emit('message', { text: `Not enough money ($${COSTS[kind]} needed)`, kind: 'warn' });
+      return false;
+    }
+    this.stops.set(this.grid.idx(x, z), kind);
+    this.events.emit('stopsChanged', undefined);
+    return true;
+  }
+
+  removeStop(x: number, z: number): boolean {
+    const idx = this.grid.idx(x, z);
+    const kind = this.stops.get(idx);
+    if (!kind) return false;
+    this.stops.delete(idx);
+    this.earn(Math.floor(COSTS[kind] * REFUND_RATE));
+    this.events.emit('stopsChanged', undefined);
+    return true;
+  }
+
+  /** Drop stops that are no longer on a plain road tile. */
+  private pruneStops(): void {
+    let changed = false;
+    for (const idx of [...this.stops.keys()]) {
+      const x = this.grid.xOf(idx);
+      const z = this.grid.zOf(idx);
+      if (!this.grid.isRoad(x, z) || this.grid.roadNeighborCount(x, z) > 2) {
+        this.stops.delete(idx);
+        changed = true;
+      }
+    }
+    if (changed) this.events.emit('stopsChanged', undefined);
+  }
+
   /** Drop signals whose tile is no longer a junction. */
   private pruneSignals(): void {
     let changed = false;
@@ -82,6 +135,7 @@ export class World {
 
   private afterRoadChange(): void {
     this.pruneSignals();
+    this.pruneStops();
     this.buildings.updateAllAccess();
     this.events.emit('roadsChanged', undefined);
     this.events.emit('buildingsChanged', undefined);
