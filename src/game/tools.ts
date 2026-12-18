@@ -2,7 +2,7 @@ import { COSTS, StopKind, World } from '../sim/world';
 import { Tile } from '../sim/grid';
 import { lPath, TileXZ } from './paths';
 
-export type ToolId = 'select' | 'road' | 'signal' | StopKind | 'bulldoze';
+export type ToolId = 'select' | 'road' | 'signal' | 'roundabout' | StopKind | 'bulldoze';
 
 const STOP_TOOLS: readonly ToolId[] = ['bus', 'taxi', 'rideshare'];
 
@@ -48,6 +48,11 @@ export class ToolController {
       const valid = (p: TileXZ) => this.world.canPlaceSignal(p.x, p.z);
       return { tiles: [t], valid, label: valid(t) ? `$${COSTS.signal}` : '' };
     }
+    if (this.tool === 'roundabout') {
+      const t = this.dragEnd ?? hover!;
+      const valid = (p: TileXZ) => this.world.canPlaceRoundabout(p.x, p.z);
+      return { tiles: [t], valid, label: valid(t) ? `$${COSTS.roundabout}` : '' };
+    }
     if (STOP_TOOLS.includes(this.tool)) {
       const kind = this.tool as StopKind;
       const t = this.dragEnd ?? hover!;
@@ -66,6 +71,7 @@ export class ToolController {
       const idx = this.world.grid.idx(tiles[0].x, tiles[0].z);
       if (this.world.signals.has(idx)) return { tiles, valid, label: 'Remove lights' };
       if (this.world.stops.has(idx)) return { tiles, valid, label: 'Remove stop' };
+      if (this.world.roundabouts.has(idx)) return { tiles, valid, label: 'Remove roundabout' };
     }
     const n = tiles.filter(valid).length;
     return { tiles, valid, label: n > 0 ? `Remove ${n}` : '' };
@@ -76,11 +82,12 @@ export class ToolController {
     const tiles = lPath(this.dragStart, this.dragEnd);
     if (this.tool === 'road') this.world.buildRoads(tiles);
     else if (this.tool === 'signal') this.world.placeSignal(this.dragEnd.x, this.dragEnd.z);
+    else if (this.tool === 'roundabout') this.world.placeRoundabout(this.dragEnd.x, this.dragEnd.z);
     else if (STOP_TOOLS.includes(this.tool)) this.world.placeStop(this.dragEnd.x, this.dragEnd.z, this.tool as StopKind);
     else if (this.tool === 'bulldoze') {
       // A single click on a signalized junction removes just the lights.
       const t = tiles[0];
-      const removedOne = tiles.length === 1 && (this.world.removeSignal(t.x, t.z) || this.world.removeStop(t.x, t.z));
+      const removedOne = tiles.length === 1 && (this.world.removeSignal(t.x, t.z) || this.world.removeStop(t.x, t.z) || this.world.removeRoundabout(t.x, t.z));
       if (!removedOne) this.world.removeRoads(tiles);
     }
     this.cancel();

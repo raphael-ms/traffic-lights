@@ -1,6 +1,6 @@
 import { Dir, Grid, tileCenter } from './grid';
 import { Junctions } from './junctions';
-import { dirBetween, laneCurve, sampleCurve, Vec2 } from './lanes';
+import { dirBetween, laneCurve, LaneCurve, roundaboutCurve, sampleCurve, Vec2 } from './lanes';
 import { VEHICLE_SPECS, Vehicle, VehicleKind } from './vehicle';
 
 const ACCEL = 2.2;
@@ -49,6 +49,11 @@ export class TrafficSim {
     this.density = new Float32Array(n);
   }
 
+  /** Lane curve for a movement through a tile (roundabouts circle the island). */
+  curveAt(tile: number, inDir: Dir, outDir: Dir): LaneCurve {
+    return this.junctions.isRoundabout(tile) ? roundaboutCurve(inDir, outDir) : laneCurve(inDir, outDir);
+  }
+
   /** A road tile is a junction when three or more roads meet there. */
   isJunction(tile: number): boolean {
     return this.grid.roadNeighborCount(this.grid.xOf(tile), this.grid.zOf(tile)) >= 3;
@@ -91,11 +96,11 @@ export class TrafficSim {
     const kind = opts.kind ?? 'car';
     const spec = VEHICLE_SPECS[kind];
     const { inDir, outDir } = this.dirsAt(path, 0);
-    const curve = laneCurve(inDir, outDir);
+    const curve = this.curveAt(path[0], inDir, outDir);
     const s = curve.length * 0.5;
     if (!this.hasRoom(path[0], inDir, s, spec.length)) return null;
     const last = this.dirsAt(path, path.length - 1);
-    const endCurve = laneCurve(last.inDir, last.outDir);
+    const endCurve = this.curveAt(path[path.length - 1], last.inDir, last.outDir);
     const v: Vehicle = {
       id: this.nextId++,
       kind,
@@ -172,8 +177,11 @@ export class TrafficSim {
     const tile = v.path[v.k];
     const half = v.length / 2;
     let gap = Infinity;
+    /** Another vehicle is ahead of us in this lane on this tile. */
+    let hasLeader = false;
     for (const o of this.onTile[tile]) {
       if (o === v || o.inDir !== v.inDir || o.s <= v.s) continue;
+      hasLeader = true;
       gap = Math.min(gap, o.s - o.length / 2 - v.s - half);
     }
     // Stop for a dwell point on this tile.
@@ -191,7 +199,9 @@ export class TrafficSim {
 
     if (this.isJunction(next) && v.committed !== next) {
       const stopLine = toEdge - half - 0.02;
-      if (stopLine < COMMIT_DIST) {
+      // Only the head of the queue may reserve: a follower holding a reservation
+      // would block its own leader forever.
+      if (stopLine < COMMIT_DIST && !hasLeader) {
         const nd = this.dirsAt(v.path, v.k + 1);
         const reason = this.junctions.check(v, next, nd.inDir, nd.outDir, this.time);
         let ok = reason === 'ok';
@@ -200,7 +210,7 @@ export class TrafficSim {
           const exit = v.path[v.k + 2];
           const exitDirs = this.dirsAt(v.path, v.k + 2);
           const free =
-            Math.min(this.laneEntryRoom(exit, exitDirs.inDir), laneCurve(exitDirs.inDir, exitDirs.outDir).length) -
+            Math.min(this.laneEntryRoom(exit, exitDirs.inDir), this.curveAt(exit, exitDirs.inDir, exitDirs.outDir).length) -
             this.junctions.committedLengthToward(next, nd.outDir);
           ok = free >= v.length + MIN_GAP;
         }
@@ -253,7 +263,7 @@ export class TrafficSim {
         const d = this.dirsAt(v.path, v.k);
         v.inDir = d.inDir;
         v.outDir = d.outDir;
-        v.curve = laneCurve(d.inDir, d.outDir);
+        v.curve = this.curveAt(v.path[v.k], d.inDir, d.outDir);
         if (v.committed === leaving) this.junctions.release(v);
       }
       if (v.stuckTime > GIVE_UP_AFTER) done.push({ v, arrived: false });

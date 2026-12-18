@@ -17,6 +17,10 @@ export interface LaneCurve {
   p1: Vec2;
   p2: Vec2;
   length: number;
+  /** When set, the curve is this polyline instead of the Bezier. */
+  pts?: Vec2[];
+  /** Cumulative arc length at each polyline point. */
+  cum?: number[];
 }
 
 function rightOf(d: Dir): Vec2 {
@@ -79,6 +83,7 @@ export function laneCurve(inDir: Dir, outDir: Dir): LaneCurve {
  * which is close enough for these short, gentle curves.
  */
 export function sampleCurve(c: LaneCurve, s: number, pos: Vec2): number {
+  if (c.pts && c.cum) return samplePolyline(c.pts, c.cum, s, pos);
   const t = Math.max(0, Math.min(1, s / c.length));
   bezier(c, t, pos);
   const u = 1 - t;
@@ -93,4 +98,51 @@ export function dirBetween(ax: number, az: number, bx: number, bz: number): Dir 
   if (bx > ax) return 1;
   if (bz > az) return 2;
   return 3;
+}
+
+function samplePolyline(pts: Vec2[], cum: number[], s: number, pos: Vec2): number {
+  const last = pts.length - 1;
+  let i = 1;
+  while (i < last && cum[i] < s) i++;
+  const a = pts[i - 1];
+  const b = pts[i];
+  const seg = cum[i] - cum[i - 1] || 1;
+  const t = Math.max(0, Math.min(1, (s - cum[i - 1]) / seg));
+  pos.x = a.x + (b.x - a.x) * t;
+  pos.z = a.z + (b.z - a.z) * t;
+  return Math.atan2(b.x - a.x, b.z - a.z);
+}
+
+/** Radius of the circulating lane on a roundabout tile. */
+export const RING_RADIUS = 0.31;
+
+function buildRoundaboutCurve(inDir: Dir, outDir: Dir): LaneCurve {
+  const base = laneCurve(inDir, outDir);
+  const p0 = base.p0;
+  const p2 = base.p2;
+  const thIn = Math.atan2(p0.z, p0.x);
+  const thOut = Math.atan2(p2.z, p2.x);
+  // Counter-clockwise on the map (north up) means decreasing atan2(z, x).
+  let delta = thIn - thOut;
+  while (delta <= 0.05) delta += Math.PI * 2;
+  const ease = Math.min(0.28, delta * 0.3);
+  const start = thIn - ease;
+  const sweep = delta - 2 * ease;
+  const pts: Vec2[] = [{ x: p0.x, z: p0.z }];
+  const steps = Math.max(2, Math.ceil(sweep / 0.25));
+  for (let i = 0; i <= steps; i++) {
+    const th = start - (sweep * i) / steps;
+    pts.push({ x: Math.cos(th) * RING_RADIUS, z: Math.sin(th) * RING_RADIUS });
+  }
+  pts.push({ x: p2.x, z: p2.z });
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+  return { p0, p1: base.p1, p2, length: cum[cum.length - 1], pts, cum };
+}
+
+const RING_CACHE: LaneCurve[] = [];
+for (let i = 0; i < 4; i++) for (let o = 0; o < 4; o++) RING_CACHE[i * 4 + o] = buildRoundaboutCurve(i as Dir, o as Dir);
+
+export function roundaboutCurve(inDir: Dir, outDir: Dir): LaneCurve {
+  return RING_CACHE[inDir * 4 + outDir];
 }
