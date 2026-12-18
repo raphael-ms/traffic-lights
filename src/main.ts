@@ -29,6 +29,7 @@ import { restore, serialize, storage } from './game/save';
 import { Sound } from './ui/sound';
 import { HappeningView } from './render/happening';
 import { SceneryView } from './render/scenery';
+import { UnlockCard } from './ui/unlockCard';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -65,6 +66,7 @@ const scenery = new SceneryView(world);
 view.scene.add(scenery.group);
 world.events.on('roadsChanged', () => scenery.rebuild());
 world.events.on('buildingsChanged', () => scenery.rebuild());
+world.events.on('areaChanged', () => scenery.rebuild());
 const roundaboutView = new RoundaboutView(world);
 view.scene.add(roundaboutView.group);
 world.events.on('roundaboutsChanged', () => roundaboutView.rebuild());
@@ -135,6 +137,12 @@ hud.onSave = () => {
 };
 if (saved) hud.toast(`Welcome back! Loaded your ${game.progression.stage.name.toLowerCase()}.`, 'good');
 hud.root.append(inspector.root, goals.root);
+const unlockCard = new UnlockCard();
+hud.root.append(unlockCard.root);
+game.progression.events.on('stageAdvanced', (s) => {
+  unlockCard.show(s);
+  hud.markNew(s.unlocks);
+});
 document.body.append(hud.root);
 let uiTimer = 0;
 const vehicleView = new VehicleView();

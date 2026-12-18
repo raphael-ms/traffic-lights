@@ -160,8 +160,14 @@ export class Hud {
     }
   }
 
+  /** Mark the tools a stage unlocked as new until the player tries them. */
+  markNew(unlocks: readonly string[]): void {
+    for (const t of TOOLS) if (t.unlock && unlocks.includes(t.unlock)) this.buttons.get(t.id)!.classList.add('fresh');
+  }
+
   selectTool(id: ToolId): void {
     this.tools.setTool(id);
+    this.buttons.get(id)?.classList.remove('fresh');
     for (const [k, b] of this.buttons) b.classList.toggle('active', k === id);
   }
 
