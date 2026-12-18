@@ -34,3 +34,16 @@ describe('TripManager', () => {
     expect(game.trips.request({ from: home.id, to: b.id, purpose: 'commute' })).toBe(false);
   });
 });
+
+describe('walking and destination choice', () => {
+  it('walks short trips without spawning a vehicle', () => {
+    const { world, game } = setup();
+    const home = world.buildings.list[0];
+    const shop = world.buildings.add('shop', 6, 11)!;
+    world.events.emit('buildingsChanged', undefined);
+    const before = game.trips.stats.walked;
+    expect(game.trips.request({ from: home.id, to: shop.id, purpose: 'shop' })).toBe(true);
+    expect(game.trips.stats.walked).toBe(before + 1);
+    expect(game.trips.queued).toBe(0);
+  });
+});

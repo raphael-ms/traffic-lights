@@ -26,7 +26,13 @@ interface Scheduled {
 export const CAR_COLORS = [0xe63946, 0x1d3557, 0xf1faee, 0x457b9d, 0xffb703, 0x2a9d8f, 0x6d6875, 0x264653, 0xe76f51, 0x8ecae6];
 
 /** Trips generated per resident per second. */
-export const TRIP_RATE = 1 / 100;
+export const TRIP_RATE = 1 / 150;
+/** Trips this short (Manhattan tiles) are walked: no vehicle needed. */
+export const WALK_DIST = 5;
+/** Car trips per resident by home density level (denser living, fewer car trips). */
+export const DENSITY_TRIP_FACTOR = [0, 1, 0.75, 0.55];
+/** Distance (tiles) at which a destination's attractiveness halves. */
+export const DISTANCE_DECAY = 12;
 /** Give up on a queued spawn after this many seconds without room. */
 const SPAWN_TIMEOUT = 20;
 
@@ -36,11 +42,12 @@ export interface TripStats {
   /** Exponential moving average of ideal/actual trip time, 0..1. */
   flow: number;
   income: number;
+  walked: number;
 }
 
 /** Generates trips between buildings and turns them into vehicles. */
 export class TripManager {
-  readonly stats: TripStats = { completed: 0, gaveUp: 0, flow: 1, income: 0 };
+  readonly stats: TripStats = { completed: 0, gaveUp: 0, flow: 1, income: 0, walked: 0 };
   private pending: Pending[] = [];
   private scheduled: Scheduled[] = [];
   private comp: Int32Array | null = null;
@@ -92,13 +99,15 @@ export class TripManager {
     return a ? this.world.grid.idx(a.x, a.z) : -1;
   }
 
-  private pickWeighted(list: Building[]): Building | null {
+  /** Pick a destination weighted by size, preferring nearby ones. */
+  private pickWeighted(list: Building[], from: Building): Building | null {
     if (list.length === 0) return null;
+    const weight = (b: Building) => capacityOf(b) / (1 + (Math.abs(b.x - from.x) + Math.abs(b.z - from.z)) / DISTANCE_DECAY);
     let total = 0;
-    for (const b of list) total += capacityOf(b);
+    for (const b of list) total += weight(b);
     let r = this.world.rng.next() * total;
     for (const b of list) {
-      r -= capacityOf(b);
+      r -= weight(b);
       if (r <= 0) return b;
     }
     return list[list.length - 1];
@@ -113,6 +122,11 @@ export class TripManager {
     const a = this.accessIdx(from);
     const b = this.accessIdx(to);
     if (a < 0 || b < 0 || a === b) return false;
+    if (Math.abs(from.x - to.x) + Math.abs(from.z - to.z) <= WALK_DIST) {
+      this.stats.walked++;
+      this.complete(trip, 1, 1, 0, 0);
+      return true;
+    }
     for (const mode of this.modes) if (mode(trip, from, to)) return true;
     const path = findPath(this.world.grid, a, b, this.traffic.density);
     if (!path || path.length < 2) return false;
@@ -126,13 +140,13 @@ export class TripManager {
     const g = this.world.grid;
     for (const home of this.world.buildings.list) {
       if (home.kind !== 'home' || home.facing === -1) continue;
-      const p = capacityOf(home) * TRIP_RATE * this.rateScale * this.timeScale * dt;
+      const p = capacityOf(home) * DENSITY_TRIP_FACTOR[home.level] * TRIP_RATE * this.rateScale * this.timeScale * dt;
       if (!rng.chance(p)) continue;
       const a = this.world.buildings.accessTile(home)!;
       const group = this.destByComp.get(comp[g.idx(a.x, a.z)]);
       if (!group) continue;
       const toShop = rng.chance(0.3) && group.kinds.shop.length > 0;
-      const dest = this.pickWeighted(toShop ? group.kinds.shop : group.kinds.work);
+      const dest = this.pickWeighted(toShop ? group.kinds.shop : group.kinds.work, home);
       if (!dest) continue;
       this.request({ from: home.id, to: dest.id, purpose: toShop ? 'shop' : 'commute' });
     }
@@ -195,6 +209,6 @@ export class TripManager {
 
   recordFailure(): void {
     this.stats.gaveUp++;
-    this.stats.flow *= 0.95;
+    this.stats.flow *= 0.97;
   }
 }

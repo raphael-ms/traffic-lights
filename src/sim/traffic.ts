@@ -10,6 +10,10 @@ const MIN_GAP = 0.07;
 const COMMIT_DIST = 0.7;
 /** Seconds stopped before a vehicle gives up and leaves the map. */
 export const GIVE_UP_AFTER = 60;
+/** Expected delay per junction crossed that does not count against traffic flow (s). */
+export const JUNCTION_ALLOWANCE = 1.5;
+/** Fixed allowance per trip for pulling out and parking (s). */
+export const TRIP_SLACK = 2;
 
 export interface SpawnOptions {
   kind?: VehicleKind;
@@ -52,6 +56,12 @@ export class TrafficSim {
   /** Lane curve for a movement through a tile (roundabouts circle the island). */
   curveAt(tile: number, inDir: Dir, outDir: Dir): LaneCurve {
     return this.junctions.isRoundabout(tile) ? roundaboutCurve(inDir, outDir) : laneCurve(inDir, outDir);
+  }
+
+  private countJunctions(path: number[]): number {
+    let n = 0;
+    for (let i = 1; i < path.length - 1; i++) if (this.isJunction(path[i])) n++;
+    return n;
   }
 
   /** A road tile is a junction when three or more roads meet there. */
@@ -121,7 +131,7 @@ export class TrafficSim {
       stops: opts.stops ? [...opts.stops] : [],
       endS: endCurve.length * (opts.endFrac ?? 0.5),
       startTime: this.time,
-      idealTime: (path.length - 1) / spec.maxSpeed,
+      idealTime: (path.length - 1) / spec.maxSpeed + JUNCTION_ALLOWANCE * this.countJunctions(path) + TRIP_SLACK,
       trip: opts.trip,
       x: 0,
       z: 0,
