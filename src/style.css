@@ -145,3 +145,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .los-A, .los-B { color: #1e8e4e; }
 .los-C, .los-D { color: #c58a00; }
 .los-E, .los-F { color: #c0392b; }
+.worst-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 4px; border: none; background: transparent; border-radius: 6px; font: inherit; font-size: 12px; color: inherit; cursor: pointer; text-align: left; }
+.worst-row:hover { background: #eef1f4; }
+.worst-badge { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.worst-name { flex: 1; }
+.worst-delay { color: #52606d; font-variant-numeric: tabular-nums; }
