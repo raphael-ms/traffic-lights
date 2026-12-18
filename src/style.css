@@ -127,3 +127,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
   .report { width: auto; left: 6px; right: 6px; transform: none; top: 140px; }
   .toasts { top: 140px; width: calc(100% - 24px); }
 }
+.goals-suppress { margin-top: 8px; padding: 6px 9px; border-radius: 8px; background: #fde8e6; color: #9b2c1f; font-size: 12px; font-weight: 600; }

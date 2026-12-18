@@ -13,10 +13,11 @@ export class GoalsPanel {
   private econ = el('div', 'goals-econ');
   private goalsBox = el('div', 'goals-list');
   private eventLine = el('div', 'goals-event');
+  private suppressLine = el('div', 'goals-suppress');
 
   constructor(private game: Game) {
     this.goalsBox.append(this.popBar.row, this.flowBar.row, this.holdLine);
-    this.root.append(this.title, this.blurb, this.goalsBox, this.eventLine, this.econ);
+    this.root.append(this.title, this.blurb, this.goalsBox, this.eventLine, this.suppressLine, this.econ);
     game.progression.events.on('stageChanged', () => this.rebuild());
     this.rebuild();
   }
@@ -68,6 +69,11 @@ export class GoalsPanel {
         left > 0 ? `${h.title}: ${h.arrived} arrived · crowds for ${left}s more` : `${h.title}: ${h.arrived} of ${h.requested} arrived · wrapping up`;
       this.eventLine.style.display = 'block';
     } else this.eventLine.style.display = 'none';
+    const skipped = Math.round((1 - this.game.trips.demandFactor) * 100);
+    if (skipped >= 5) {
+      this.suppressLine.textContent = `🚫 Jams: residents are skipping ${skipped}% of car trips`;
+      this.suppressLine.style.display = 'block';
+    } else this.suppressLine.style.display = 'none';
     const net = p.lastIncome - p.lastUpkeep;
     this.econ.textContent =
       p.lastIncome || p.lastUpkeep
