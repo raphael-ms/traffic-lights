@@ -249,6 +249,14 @@ export class World {
     }
   }
 
+  /** Tell every system the network was replaced wholesale (undo). */
+  networkRestored(): void {
+    this.afterRoadChange();
+    this.events.emit('signalsChanged', undefined);
+    this.events.emit('stopsChanged', undefined);
+    this.events.emit('roundaboutsChanged', undefined);
+  }
+
   private afterRoadChange(): void {
     this.pruneOneWays();
     this.pruneSignals();

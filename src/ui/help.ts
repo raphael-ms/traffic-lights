@@ -21,6 +21,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['4 / 5 / 6', 'Bus stop / Taxi stand / Ride-hail zone'],
       ['0', 'Bulldoze (click a stop or lights to remove only that)'],
       ['Right-click / Esc', 'Cancel drag'],
+      ['Ctrl/⌘ + Z', 'Undo the last build or bulldoze (full refund)'],
     ],
   ],
   [
