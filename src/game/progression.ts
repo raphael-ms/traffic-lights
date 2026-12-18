@@ -169,6 +169,14 @@ export class Progression {
     }
   }
 
+  /** Jump to a stage without announcing it (used when loading a save). */
+  setStage(index: number): void {
+    this.stageIndex = Math.max(0, Math.min(STAGES.length - 1, index));
+    for (let i = 0; i <= this.stageIndex; i++) for (const u of STAGES[i].unlocks) this.unlocked.add(u);
+    this.hold = 0;
+    this.apply(false);
+  }
+
   advance(): void {
     if (this.isFinal) return;
     this.stageIndex++;
