@@ -13,6 +13,7 @@ export class City {
   update(dt: number): void {
     this.timer += dt;
     if (this.timer < this.interval) return;
+    if (!Number.isFinite(this.interval)) return;
     this.timer = 0;
     const w = this.world;
     if (growStep(w.grid, w.buildings, w.rng, w.seed, this.maxLevel)) {

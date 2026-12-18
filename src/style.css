@@ -51,3 +51,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .btn { display: block; width: 100%; margin-top: 10px; padding: 8px; border: none; border-radius: 8px; background: #2f80ed; color: white; font-weight: 600; cursor: pointer; font: inherit; font-weight: 600; }
 .btn:hover { filter: brightness(1.08); }
 .btn.danger { background: #fdecea; color: #c0392b; }
+.goals { position: absolute; top: 76px; left: 12px; width: 250px; padding: 12px 14px; font-size: 13px; }
+.goals-title { font-weight: 800; font-size: 17px; }
+.goals-blurb { color: #52606d; margin: 2px 0 8px; line-height: 1.35; }
+.goal { margin: 8px 0; }
+.goal-top { display: flex; justify-content: space-between; font-weight: 600; font-size: 12px; margin-bottom: 3px; }
+.goal-value { font-variant-numeric: tabular-nums; color: #52606d; }
+.goal-track { height: 7px; background: #e6eaef; border-radius: 4px; overflow: hidden; }
+.goal-fill { height: 100%; background: #2f80ed; border-radius: 4px; transition: width 0.3s; }
+.goal.done .goal-fill { background: #27ae60; }
+.goal.done .goal-value { color: #1e8e4e; }
+.goals-hold { margin-top: 6px; font-weight: 700; color: #1e8e4e; }
+.goals-econ { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eef1f4; font-size: 11px; color: #6b7785; line-height: 1.4; }

@@ -2,6 +2,7 @@ import { City } from '../sim/city';
 import { TrafficSim } from '../sim/traffic';
 import { TripManager } from '../sim/trips';
 import { World } from '../sim/world';
+import { Progression } from './progression';
 
 const STEP = 1 / 30;
 
@@ -10,6 +11,7 @@ export class Game {
   readonly traffic: TrafficSim;
   readonly trips: TripManager;
   readonly city: City;
+  readonly progression: Progression;
   /** Simulation speed multiplier; 0 = paused. */
   speed = 1;
   private acc = 0;
@@ -22,6 +24,7 @@ export class Game {
     });
     this.trips = new TripManager(world, this.traffic);
     this.city = new City(world);
+    this.progression = new Progression(world, this.city, this.trips.stats);
     world.events.on('roadsChanged', () => {
       this.traffic.validatePaths();
     });
@@ -49,6 +52,7 @@ export class Game {
 
   private tick(dt: number): void {
     for (const s of this.world.signals.values()) s.update(dt);
+    this.progression.update(dt);
     this.city.update(dt);
     this.trips.update(dt);
     this.traffic.step(dt);

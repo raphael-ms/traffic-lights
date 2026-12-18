@@ -15,6 +15,7 @@ export type WorldEvents = {
   roadsChanged: void;
   buildingsChanged: void;
   signalsChanged: void;
+  areaChanged: void;
   moneyChanged: number;
   message: { text: string; kind: 'info' | 'warn' | 'good' };
 };
