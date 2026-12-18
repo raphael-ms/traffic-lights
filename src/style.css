@@ -24,3 +24,30 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .toast.good { background: rgba(39,174,96,0.92); }
 .toast.fade { opacity: 0; }
 .cursor-tip { position: absolute; top: 0; left: 0; display: none; background: rgba(31,41,51,0.88); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
+.hud input, .hud .panel, .hud .panel * { pointer-events: auto; }
+.topbar { flex-wrap: wrap; }
+.stat-value.good { color: #1e8e4e; }
+.stat-value.ok { color: #c58a00; }
+.stat-value.bad { color: #c0392b; }
+.speed { display: flex; gap: 2px; background: rgba(255,255,255,0.88); padding: 4px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); margin-left: auto; }
+.speed-btn { border: none; background: transparent; padding: 6px 10px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 700; color: #1f2933; letter-spacing: -2px; }
+.speed-btn:hover { background: #eef2f6; }
+.speed-btn.active { background: #2f80ed; color: #fff; }
+.panel { background: rgba(255,255,255,0.95); border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.16); }
+.inspector { position: absolute; top: 76px; right: 12px; width: 260px; padding: 12px 14px; font-size: 13px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.panel-title { font-weight: 700; font-size: 15px; }
+.panel-close { border: none; background: transparent; font-size: 20px; line-height: 1; cursor: pointer; color: #6b7785; }
+.kv { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eef1f4; }
+.kv .k { color: #6b7785; }
+.kv .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.v.good { color: #1e8e4e; } .v.bad { color: #c0392b; }
+.v.light-green { color: #1e8e4e; } .v.light-yellow { color: #c58a00; } .v.light-red { color: #c0392b; }
+.hint { color: #52606d; margin: 4px 0 8px; line-height: 1.4; }
+.slider { display: block; margin: 10px 0 4px; }
+.slider-top { display: flex; justify-content: space-between; font-weight: 600; font-size: 12px; margin-bottom: 2px; }
+.slider-val { font-variant-numeric: tabular-nums; color: #2f80ed; }
+.slider input { width: 100%; accent-color: #2f80ed; }
+.btn { display: block; width: 100%; margin-top: 10px; padding: 8px; border: none; border-radius: 8px; background: #2f80ed; color: white; font-weight: 600; cursor: pointer; font: inherit; font-weight: 600; }
+.btn:hover { filter: brightness(1.08); }
+.btn.danger { background: #fdecea; color: #c0392b; }

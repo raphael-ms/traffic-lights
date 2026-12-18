@@ -1,0 +1,179 @@
+import { Game } from '../game/game';
+import { capacityOf } from '../sim/buildings';
+import { Axis } from '../sim/signal';
+import { COSTS } from '../sim/world';
+import { el } from './dom';
+
+const KIND_LABEL = { home: '🏠 Home', work: '🏢 Workplace', shop: '🛍️ Shop' } as const;
+
+/** Side panel describing the selected tile, with signal timing controls. */
+export class Inspector {
+  readonly root = el('div', 'panel inspector');
+  private tile: { x: number; z: number } | null = null;
+  private body = el('div', 'inspector-body');
+  private title = el('div', 'panel-title');
+  private builtFor = '';
+
+  constructor(private game: Game) {
+    const close = el('button', 'panel-close', '×');
+    close.addEventListener('click', () => this.select(null));
+    const head = el('div', 'panel-head');
+    head.append(this.title, close);
+    this.root.append(head, this.body);
+    this.root.style.display = 'none';
+    game.world.events.on('signalsChanged', () => this.rebuild());
+    game.world.events.on('roadsChanged', () => this.rebuild());
+  }
+
+  select(tile: { x: number; z: number } | null): void {
+    this.tile = tile;
+    this.rebuild();
+  }
+
+  get selected(): { x: number; z: number } | null {
+    return this.tile;
+  }
+
+  private rebuild(): void {
+    this.builtFor = '';
+    this.refresh();
+  }
+
+  /** Re-render if the selection's kind changed; otherwise just update live values. */
+  refresh(): void {
+    const t = this.tile;
+    const w = this.game.world;
+    if (!t) {
+      this.root.style.display = 'none';
+      return;
+    }
+    this.root.style.display = 'block';
+    const idx = w.grid.idx(t.x, t.z);
+    const b = w.buildings.at(t.x, t.z);
+    const sig = w.signals.get(idx);
+    const key = `${t.x},${t.z}:${b ? b.id + ':' + b.level + ':' + b.facing : ''}:${sig ? 's' : ''}:${w.grid.get(t.x, t.z)}:${w.isJunction(t.x, t.z)}`;
+    if (key !== this.builtFor) {
+      this.builtFor = key;
+      this.body.replaceChildren();
+      if (b) this.buildBuilding();
+      else if (sig) this.buildSignal();
+      else if (w.isJunction(t.x, t.z)) this.buildJunction();
+      else if (w.grid.isRoad(t.x, t.z)) this.buildRoad();
+      else this.buildEmpty();
+    }
+    this.updateLive();
+  }
+
+  private row(label: string, value: string, cls = ''): HTMLElement {
+    const r = el('div', 'kv');
+    r.append(el('span', 'k', label), el('span', `v ${cls}`, value));
+    this.body.append(r);
+    return r.lastChild as HTMLElement;
+  }
+
+  private live: Array<() => void> = [];
+
+  private updateLive(): void {
+    for (const f of this.live) f();
+  }
+
+  private vehiclesOn(idx: number): number {
+    let n = 0;
+    for (const v of this.game.traffic.vehicles) if (v.path[v.k] === idx) n++;
+    return n;
+  }
+
+  /** Vehicles stopped on the tiles leading into this junction. */
+  private waitingAt(idx: number): number {
+    let n = 0;
+    for (const v of this.game.traffic.vehicles) {
+      if (v.v > 0.1 || v.k + 1 >= v.path.length) continue;
+      if (v.path[v.k + 1] === idx || (v.k + 2 < v.path.length && v.path[v.k + 2] === idx)) n++;
+    }
+    return n;
+  }
+
+  private buildBuilding(): void {
+    const t = this.tile!;
+    const b = this.game.world.buildings.at(t.x, t.z)!;
+    this.live = [];
+    this.title.textContent = KIND_LABEL[b.kind];
+    this.row('Density', '★'.repeat(b.level) + '☆'.repeat(3 - b.level));
+    this.row(b.kind === 'home' ? 'Residents' : 'Jobs', String(capacityOf(b)));
+    if (b.facing === -1) this.row('Road access', 'Not connected', 'bad');
+    else this.row('Road access', 'Connected', 'good');
+  }
+
+  private buildSignal(): void {
+    const w = this.game.world;
+    const t = this.tile!;
+    const idx = w.grid.idx(t.x, t.z);
+    const sig = w.signals.get(idx)!;
+    this.title.textContent = '🚦 Signalized junction';
+    const state = this.row('Now', '');
+    const queue = this.row('Waiting', '');
+    const cycle = this.row('Cycle', '');
+    const labels: Record<Axis, string> = { 0: '↕ North–South green', 1: '↔ East–West green' };
+    for (const axis of [0, 1] as Axis[]) {
+      const wrap = el('label', 'slider');
+      const lab = el('span', '', labels[axis]);
+      const val = el('span', 'slider-val', `${sig.green[axis]}s`);
+      const input = el('input');
+      input.type = 'range';
+      input.min = '3';
+      input.max = '30';
+      input.value = String(sig.green[axis]);
+      input.addEventListener('input', () => {
+        sig.setGreen(axis, Number(input.value));
+        val.textContent = `${sig.green[axis]}s`;
+      });
+      const top = el('div', 'slider-top');
+      top.append(lab, val);
+      wrap.append(top, input);
+      this.body.append(wrap);
+    }
+    const rm = el('button', 'btn danger', `Remove lights (+$${Math.floor(COSTS.signal / 2)})`);
+    rm.addEventListener('click', () => w.removeSignal(t.x, t.z));
+    this.body.append(rm);
+    this.live = [
+      () => {
+        const s = sig.state();
+        state.textContent = `${s.axis === 0 ? '↕' : '↔'} ${s.light}`;
+        state.className = `v light-${s.light}`;
+        queue.textContent = `${this.waitingAt(idx)} vehicles`;
+        cycle.textContent = `${sig.cycle}s`;
+      },
+    ];
+  }
+
+  private buildJunction(): void {
+    const w = this.game.world;
+    const t = this.tile!;
+    const idx = w.grid.idx(t.x, t.z);
+    this.title.textContent = '✚ Junction';
+    this.body.append(el('p', 'hint', 'Unsignalized: drivers take turns, one approach at a time. Busy junctions jam quickly.'));
+    const queue = this.row('Waiting', '');
+    const add = el('button', 'btn', `Add traffic lights ($${COSTS.signal})`);
+    add.addEventListener('click', () => w.placeSignal(t.x, t.z));
+    this.body.append(add);
+    this.live = [() => (queue.textContent = `${this.waitingAt(idx)} vehicles`)];
+  }
+
+  private buildRoad(): void {
+    const w = this.game.world;
+    const t = this.tile!;
+    const idx = w.grid.idx(t.x, t.z);
+    this.title.textContent = '🛣️ Road';
+    const n = this.row('Vehicles here', '');
+    this.live = [() => (n.textContent = String(this.vehiclesOn(idx)))];
+  }
+
+  private buildEmpty(): void {
+    const t = this.tile!;
+    this.title.textContent = this.game.world.grid.isUnlocked(t.x, t.z) ? '🌱 Empty lot' : '🔒 Locked land';
+    this.live = [];
+    this.body.append(
+      el('p', 'hint', this.game.world.grid.isUnlocked(t.x, t.z) ? 'Buildings grow on lots next to roads.' : 'Grow the city to unlock more land.'),
+    );
+  }
+}
