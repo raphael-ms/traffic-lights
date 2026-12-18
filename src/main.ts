@@ -30,6 +30,7 @@ import { Sound } from './ui/sound';
 import { HappeningView } from './render/happening';
 import { SceneryView } from './render/scenery';
 import { UnlockCard } from './ui/unlockCard';
+import { RainView } from './render/rain';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -94,6 +95,8 @@ world.events.on('message', (m) => {
   else if (m.kind === 'good') sound.play('good');
 });
 game.progression.events.on('stageChanged', () => sound.play('stage'));
+const rainView = new RainView();
+view.scene.add(rainView.group);
 const happeningView = new HappeningView(world);
 view.scene.add(happeningView.group);
 game.happenings.events.on('started', (h) => {
@@ -153,7 +156,8 @@ view.onFrame((dt) => {
   signalView.update();
   heatmap.update(dt);
   happeningView.update(dt);
-  lighting.update(game.clock.hour);
+  lighting.update(game.clock.hour, game.weather.intensity);
+  rainView.update(dt, game.weather.intensity, controls.target);
   uiTimer += dt;
   if (uiTimer > 0.25) {
     uiTimer = 0;
@@ -167,6 +171,7 @@ view.onFrame((dt) => {
     tutorialPanel.update();
     report.update();
     sound.setTraffic(game.speed === 0 ? 0 : game.traffic.vehicles.length);
+    sound.setRain(game.weather.intensity);
   }
   buildingView.updateWarnings(dt);
 });

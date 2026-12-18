@@ -16,6 +16,7 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private humGain: GainNode | null = null;
+  private rainGain: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private lastPlayed = new Map<Sfx, number>();
 
@@ -80,6 +81,12 @@ export class Sound {
     this.humGain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.8);
   }
 
+  /** Hiss of rain, 0 (dry) to 1 (heavy). */
+  setRain(intensity: number): void {
+    if (!this.ctx || !this.rainGain) return;
+    this.rainGain.gain.setTargetAtTime(intensity * 0.08, this.ctx.currentTime, 0.5);
+  }
+
   private ensure(): AudioContext | null {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -107,6 +114,16 @@ export class Sound {
     this.humGain.gain.value = 0;
     hum.connect(lp).connect(this.humGain).connect(this.master);
     hum.start();
+    const rain = ctx.createBufferSource();
+    rain.buffer = this.noise;
+    rain.loop = true;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2500;
+    this.rainGain = ctx.createGain();
+    this.rainGain.gain.value = 0;
+    rain.connect(hp).connect(this.rainGain).connect(this.master);
+    rain.start(0, 0.7);
     return ctx;
   }
 

@@ -10,6 +10,7 @@ import { DayClock } from '../sim/clock';
 import { History } from './history';
 import { Happenings } from '../sim/happenings';
 import { Achievements } from './achievements';
+import { Weather } from '../sim/weather';
 
 const STEP = 1 / 30;
 
@@ -23,6 +24,7 @@ export class Game {
   readonly hail: HailSystem;
   readonly happenings: Happenings;
   readonly achievements: Achievements;
+  readonly weather: Weather;
   readonly clock = new DayClock();
   readonly history: History = new History(this);
   /** Simulation speed multiplier; 0 = paused. */
@@ -64,6 +66,8 @@ export class Game {
     this.happenings = new Happenings(world, this.trips);
     this.happenings.enabled = () => this.progression.stageIndex >= 1;
     this.achievements = new Achievements(this);
+    this.weather = new Weather(world.seed);
+    this.weather.enabled = () => this.progression.stageIndex >= 1;
     this.progression.extraUpkeep = () => this.transit.busCount * BUS_UPKEEP + this.hail.fleetSize * TAXI_UPKEEP;
     world.events.on('roadsChanged', () => {
       this.traffic.validatePaths();
@@ -116,6 +120,15 @@ export class Game {
 
   private tick(dt: number): void {
     this.clock.update(dt);
+    const sky = this.weather.sky;
+    this.weather.update(dt);
+    if (sky !== this.weather.sky) {
+      this.world.events.emit('message', {
+        text: this.weather.sky === 'rain' ? '🌧️ Rain is coming in. Drivers slow down on wet roads.' : '🌤️ The rain has cleared.',
+        kind: 'info',
+      });
+    }
+    this.traffic.speedFactor = this.weather.speedFactor;
     this.history.update(dt);
     this.trips.timeScale = this.clock.demand;
     this.demandTimer += dt;
