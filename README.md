@@ -140,9 +140,9 @@ configured. To set it up:
    SQL editor (or `supabase db push`).
 2. Under **Authentication → URL Configuration**, set the Site URL to where the
    game is served and add it, plus `http://localhost:5173/`, to the redirect URLs.
-3. Copy `.env.example` to `.env.local` and fill in the project URL and anon key.
-   For GitHub Pages, set the `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository
-   variables.
+3. Copy `.env.example` to `.env.local` and fill in the project URL and
+   publishable (anon) key. For GitHub Pages, set the `NEXT_PUBLIC_SUPABASE_URL`
+   and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` repository variables.
 
 Scores are reported by the browser, so a determined player could fake one.
 The database only stops players from writing other players' runs or moving a

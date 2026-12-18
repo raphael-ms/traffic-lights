@@ -33,7 +33,10 @@ export class Cloud {
   readonly ready: Promise<void>;
   player: Player | null = null;
 
-  constructor(url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_ANON_KEY) {
+  constructor(
+    url = import.meta.env.VITE_SUPABASE_URL || import.meta.env.NEXT_PUBLIC_SUPABASE_URL,
+    key = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  ) {
     this.enabled = !!(url && key);
     this.ready = this.enabled ? this.connect(url!, key!) : Promise.resolve();
   }
