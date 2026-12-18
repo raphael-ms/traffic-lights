@@ -27,6 +27,7 @@ import { ReportPanel } from './ui/report';
 import { seedVillage } from './sim/scenario';
 import { restore, serialize, storage } from './game/save';
 import { Sound } from './ui/sound';
+import { HappeningView } from './render/happening';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -86,6 +87,13 @@ world.events.on('message', (m) => {
   else if (m.kind === 'good') sound.play('good');
 });
 game.progression.events.on('stageChanged', () => sound.play('stage'));
+const happeningView = new HappeningView(world);
+view.scene.add(happeningView.group);
+game.happenings.events.on('started', (h) => {
+  happeningView.show(h);
+  sound.play('good');
+});
+game.happenings.events.on('ended', () => happeningView.show(null));
 const report = new ReportPanel(game.history);
 hud.root.append(report.root);
 hud.onReport = () => report.toggle();
@@ -127,6 +135,7 @@ view.onFrame((dt) => {
   vehicleView.update(game.traffic.vehicles);
   signalView.update();
   heatmap.update(dt);
+  happeningView.update(dt);
   lighting.update(game.clock.hour);
   uiTimer += dt;
   if (uiTimer > 0.25) {

@@ -10,6 +10,8 @@ export interface Trip {
   from: number;
   to: number;
   purpose: TripPurpose;
+  /** Venue id when the trip is part of a crowd event. */
+  event?: number;
 }
 
 interface Pending {
@@ -62,6 +64,8 @@ export class TripManager {
    * to take it, in which case no private car is spawned.
    */
   readonly modes: Array<(trip: Trip, from: Building, to: Building) => boolean> = [];
+  /** Called when a crowd-event trip arrives at its venue. */
+  onEventArrival: ((trip: Trip) => void) | null = null;
 
   constructor(
     private world: World,
@@ -92,6 +96,14 @@ export class TripManager {
       e.kinds[b.kind].push(b);
     }
     return this.comp;
+  }
+
+  /** Whether two buildings share a road network. */
+  connected(a: Building, b: Building): boolean {
+    const comp = this.ensureIndex();
+    const ia = this.accessIdx(a);
+    const ib = this.accessIdx(b);
+    return ia >= 0 && ib >= 0 && comp[ia] === comp[ib];
   }
 
   private accessIdx(b: Building): number {
@@ -197,6 +209,7 @@ export class TripManager {
     const fare = (2 + 0.25 * distance) * fareBonus;
     this.stats.income += fare;
     this.world.earn(fare);
+    if (trip.event !== undefined) this.onEventArrival?.(trip);
     if (trip.purpose !== 'return') {
       const delay = trip.purpose === 'shop' ? 6 + this.world.rng.next() * 8 : 15 + this.world.rng.next() * 20;
       this.scheduled.push({ at: this.traffic.time + delay, trip: { from: trip.to, to: trip.from, purpose: 'return' } });
