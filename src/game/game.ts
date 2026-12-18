@@ -21,6 +21,7 @@ export class Game {
   speed = 1;
   private acc = 0;
   private densityTimer = 0;
+  private demandTimer = 0;
   /** Current jam hotspots, refreshed once per sim second. */
   jams: Jam[] = [];
   /** One-off player actions the tutorial listens for. */
@@ -80,7 +81,33 @@ export class Game {
     for (const tile of this.world.roundabouts) j.setRoundabout(tile, true);
   }
 
+  /** Count vehicles approaching each signal, per axis, for adaptive control. */
+  private measureDemand(): void {
+    const signals = this.world.signals;
+    if (signals.size === 0) return;
+    for (const s of signals.values()) s.demand = [0, 0];
+    const g = this.world.grid;
+    for (const v of this.traffic.vehicles) {
+      for (let a = 1; a <= 2; a++) {
+        const k = v.k + a;
+        if (k >= v.path.length) break;
+        const sig = signals.get(v.path[k]);
+        if (!sig) continue;
+        const prev = v.path[k - 1];
+        // Travel direction into the junction decides the axis: same x means north/south.
+        const axis = g.xOf(prev) === g.xOf(v.path[k]) ? 0 : 1;
+        sig.demand[axis]++;
+        break;
+      }
+    }
+  }
+
   private tick(dt: number): void {
+    this.demandTimer += dt;
+    if (this.demandTimer >= 0.25) {
+      this.demandTimer = 0;
+      this.measureDemand();
+    }
     for (const s of this.world.signals.values()) s.update(dt);
     this.progression.update(dt);
     this.city.update(dt);
