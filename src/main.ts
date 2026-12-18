@@ -160,7 +160,10 @@ view.onFrame((dt) => {
 
 const controls = createCameraControls(view.camera, view.renderer.domElement);
 view.camera.position.set(11, 14, 11);
-view.onFrame((dt) => controls.tick(dt));
+view.onFrame((dt) => {
+  controls.setOneFingerPan(tools.tool === 'select');
+  controls.tick(dt);
+});
 
 
 const picker = new TilePicker(grid, view.camera, view.renderer.domElement);
@@ -170,6 +173,10 @@ view.scene.add(cursor.mesh, preview.mesh);
 
 let hover: TileXZ | null = null;
 let pointer = { x: 0, y: 0 };
+/** Fingers currently on the canvas. */
+const touches = new Set<number>();
+/** Where an inspect tap started; it only counts if the finger barely moved. */
+let tapStart: { id: number; x: number; y: number } | null = null;
 
 function refreshPreview(): void {
   const p = tools.preview(hover);
@@ -193,6 +200,20 @@ canvas.addEventListener('pointermove', (e) => {
 });
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
+  if (e.pointerType === 'touch') {
+    touches.add(e.pointerId);
+    if (touches.size > 1) {
+      // A second finger means a camera gesture: drop any build drag or tap.
+      tools.cancel();
+      tapStart = null;
+      refreshPreview();
+      return;
+    }
+    if (tools.tool === 'select') {
+      tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      return;
+    }
+  }
   const t = picker.pick(e.clientX, e.clientY);
   if (!t) return;
   if (tools.tool === 'select') {
@@ -204,7 +225,29 @@ canvas.addEventListener('pointerdown', (e) => {
   tools.begin(t);
   refreshPreview();
 });
+const endTouch = (e: PointerEvent) => {
+  touches.delete(e.pointerId);
+  if (e.type === 'pointercancel') {
+    tapStart = null;
+    tools.cancel();
+    refreshPreview();
+  }
+};
+canvas.addEventListener('pointercancel', endTouch);
 canvas.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'touch') {
+    endTouch(e);
+    if (tapStart && tapStart.id === e.pointerId) {
+      const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+      tapStart = null;
+      const t = moved < 10 ? picker.pick(e.clientX, e.clientY) : null;
+      if (t) {
+        sound.play('click');
+        inspector.select(t);
+      }
+      return;
+    }
+  }
   if (e.button === 0 && tools.dragging) {
     const before = world.money;
     tools.commit();
