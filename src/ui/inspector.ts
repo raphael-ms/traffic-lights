@@ -7,6 +7,7 @@ import { COSTS, STOP_LABEL } from '../sim/world';
 import { TAXIS_PER_STAND } from '../sim/hail';
 import { el } from './dom';
 import { adviseJam } from '../game/advice';
+import { levelOfService, LOS_LABEL } from '../sim/los';
 
 const KIND_LABEL = { home: '🏠 Home', work: '🏢 Workplace', shop: '🛍️ Shop' } as const;
 
@@ -70,6 +71,21 @@ export class Inspector {
       else if (w.isJunction(t.x, t.z)) this.buildJunction();
       else if (w.grid.isRoad(t.x, t.z)) this.buildRoad();
       else this.buildEmpty();
+      if (w.isJunction(t.x, t.z)) {
+        const los = this.row('Level of service', '');
+        los.title = 'Average delay per vehicle, graded A (free flow) to F (failing), as in the Highway Capacity Manual';
+        this.live.push(() => {
+          const d = this.game.traffic.junctionDelay.get(idx);
+          if (d === undefined) {
+            los.textContent = 'No traffic yet';
+            los.className = 'v';
+            return;
+          }
+          const g = levelOfService(d);
+          los.textContent = `${g} · ${LOS_LABEL[g]} (${d.toFixed(1)}s delay)`;
+          los.className = `v los los-${g}`;
+        });
+      }
       if (w.grid.isRoad(t.x, t.z)) {
         this.jamLine = el('div', 'jam-advice');
         this.body.prepend(this.jamLine);

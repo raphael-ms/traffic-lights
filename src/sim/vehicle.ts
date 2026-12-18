@@ -27,6 +27,8 @@ export interface Vehicle {
   committed: number;
   /** Sim time when the vehicle started waiting at a junction, or -1. */
   waitStart: number;
+  /** Sim time the vehicle entered the tile it is on (for junction delay). */
+  tileEnteredAt: number;
   /** Seconds spent (nearly) stopped in a row. */
   stuckTime: number;
   /** Seconds left standing still at a stop (bus stop, pickup). */

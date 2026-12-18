@@ -14,6 +14,8 @@ export const GIVE_UP_AFTER = 60;
 export const JUNCTION_ALLOWANCE = 1.5;
 /** Fixed allowance per trip for pulling out and parking (s). */
 export const TRIP_SLACK = 2;
+/** Weight of each new vehicle in a junction's average delay. */
+const DELAY_EMA = 0.08;
 
 export interface SpawnOptions {
   kind?: VehicleKind;
@@ -37,6 +39,8 @@ export class TrafficSim {
   speedFactor = 1;
   readonly vehicles: Vehicle[] = [];
   readonly junctions = new Junctions();
+  /** Average control delay per junction tile, seconds. */
+  readonly junctionDelay = new Map<number, number>();
   time = 0;
   private nextId = 1;
   /** Vehicles per tile, rebuilt every step. */
@@ -181,6 +185,7 @@ export class TrafficSim {
       color: opts.color ?? 0xffffff,
       committed: -1,
       waitStart: -1,
+      tileEnteredAt: this.time,
       stuckTime: 0,
       dwell: 0,
       stops: opts.stops ? [...opts.stops] : [],
@@ -285,6 +290,7 @@ export class TrafficSim {
         if (ok) {
           if (v.committed >= 0) this.junctions.release(v);
           this.junctions.commit(v, next, nd.inDir, nd.outDir);
+          this.recordDelay(v, next);
         } else {
           if (reason !== 'ok') this.junctions.noteWaiting(v, next, nd.inDir, this.time);
           gap = Math.min(gap, stopLine);
@@ -294,6 +300,17 @@ export class TrafficSim {
       }
     }
     return gap;
+  }
+
+  /**
+   * Control delay at a junction: time spent on the approach tile beyond what
+   * driving it at free speed would take. Kept as a moving average per junction.
+   */
+  private recordDelay(v: Vehicle, junction: number): void {
+    const free = v.curve.length / (v.maxSpeed * this.speedFactor);
+    const delay = Math.max(0, this.time - v.tileEnteredAt - free);
+    const prev = this.junctionDelay.get(junction);
+    this.junctionDelay.set(junction, prev === undefined ? delay : prev * (1 - DELAY_EMA) + delay * DELAY_EMA);
   }
 
   /** Advance the simulation by dt seconds. */
@@ -328,6 +345,7 @@ export class TrafficSim {
         v.s -= v.curve.length;
         const leaving = v.path[v.k];
         v.k++;
+        v.tileEnteredAt = this.time;
         const d = this.dirsAt(v.path, v.k);
         v.inDir = d.inDir;
         v.outDir = d.outDir;
