@@ -33,6 +33,8 @@ export interface TrafficCallbacks {
 
 /** Microscopic traffic simulation on the tile road grid. */
 export class TrafficSim {
+  /** Multiplier on every vehicle's top speed (weather). */
+  speedFactor = 1;
   readonly vehicles: Vehicle[] = [];
   readonly junctions = new Junctions();
   time = 0;
@@ -184,7 +186,7 @@ export class TrafficSim {
       stops: opts.stops ? [...opts.stops] : [],
       endS: endCurve.length * (opts.endFrac ?? 0.5),
       startTime: this.time,
-      idealTime: (path.length - 1) / spec.maxSpeed + JUNCTION_ALLOWANCE * this.countJunctions(path) + TRIP_SLACK,
+      idealTime: (path.length - 1) / (spec.maxSpeed * this.speedFactor) + JUNCTION_ALLOWANCE * this.countJunctions(path) + TRIP_SLACK,
       trip: opts.trip,
       x: 0,
       z: 0,
@@ -306,7 +308,7 @@ export class TrafficSim {
         continue;
       }
       const gap = this.gapAhead(v);
-      const target = gap <= MIN_GAP ? 0 : Math.min(v.maxSpeed, Math.sqrt(2 * BRAKE * (gap - MIN_GAP)));
+      const target = gap <= MIN_GAP ? 0 : Math.min(v.maxSpeed * this.speedFactor, Math.sqrt(2 * BRAKE * (gap - MIN_GAP)));
       v.v = v.v < target ? Math.min(target, v.v + ACCEL * dt) : target;
       v.s += Math.min(v.v * dt, Math.max(0, gap));
 
