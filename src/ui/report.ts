@@ -1,5 +1,7 @@
 import { ACHIEVEMENTS, Achievements } from '../game/achievements';
 import { History, ModeSplit, Sample } from '../game/history';
+import { LOS_LABEL, levelOfService } from '../sim/los';
+import { LOS_COLORS } from '../render/losBadges';
 import { el } from './dom';
 
 interface Chart {
@@ -34,6 +36,12 @@ export class ReportPanel {
   private bar = el('div', 'mode-bar');
   private legend = el('div', 'mode-legend');
   private visible = false;
+  private worstBox = el('div', 'worst');
+  /** Junction tiles with their average delay; set by the host. */
+  junctions: () => [number, number][] = () => [];
+  /** Tile coordinates for a junction, for labels. */
+  describe: (tile: number) => string = (t) => String(t);
+  onJump: (tile: number) => void = () => {};
   private badgeTitle = el('div', 'help-section');
   private badges = el('div', 'badges');
 
@@ -60,6 +68,7 @@ export class ReportPanel {
       this.values.push(value);
     }
     this.root.append(el('div', 'help-section', 'How people get around'), this.bar, this.legend);
+    this.root.append(el('div', 'help-section', 'Slowest junctions'), this.worstBox);
     if (achievements) this.root.append(this.badgeTitle, this.badges);
     this.root.style.display = 'none';
   }
@@ -79,6 +88,7 @@ export class ReportPanel {
       this.draw(this.canvases[i], s.map((x) => x[c.key]), c);
     });
     this.updateBadges();
+    this.updateWorst();
     const m = this.history.modes();
     const total = MODES.reduce((n, x) => n + m[x.key], 0) || 1;
     this.bar.replaceChildren(
@@ -97,6 +107,28 @@ export class ReportPanel {
         dot.style.background = x.color;
         item.append(dot, `${x.label} ${Math.round((m[x.key] / total) * 100)}%`);
         return item;
+      }),
+    );
+  }
+
+  private updateWorst(): void {
+    const worst = this.junctions()
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+    if (worst.length === 0) {
+      this.worstBox.replaceChildren(el('p', 'hint', 'No junction traffic yet.'));
+      return;
+    }
+    this.worstBox.replaceChildren(
+      ...worst.map(([tile, delay]) => {
+        const g = levelOfService(delay);
+        const row = el('button', 'worst-row');
+        const badge = el('span', 'worst-badge', g);
+        badge.style.background = LOS_COLORS[g];
+        row.append(badge, el('span', 'worst-name', `${this.describe(tile)} · ${LOS_LABEL[g]}`), el('span', 'worst-delay', `${delay.toFixed(1)}s`));
+        row.title = 'Show on the map';
+        row.addEventListener('click', () => this.onJump(tile));
+        return row;
       }),
     );
   }

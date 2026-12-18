@@ -33,6 +33,7 @@ import { UnlockCard } from './ui/unlockCard';
 import { RainView } from './render/rain';
 import { GameMode, NewGameDialog } from './ui/newGame';
 import { UndoStack } from './game/undo';
+import { LosBadgeView } from './render/losBadges';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -125,8 +126,18 @@ game.achievements.events.on('earned', (a) => {
 });
 hud.root.append(report.root);
 hud.onReport = () => report.toggle();
+const losBadges = new LosBadgeView(world);
+view.scene.add(losBadges.group);
+report.junctions = () => [...game.traffic.junctionDelay].filter(([t]) => world.isJunction(grid.xOf(t), grid.zOf(t)));
+report.describe = (t) => {
+  const kind = world.signals.has(t) ? 'Lights' : world.roundabouts.has(t) ? 'Roundabout' : 'Junction';
+  return `${kind} at ${grid.xOf(t)},${grid.zOf(t)}`;
+};
+report.onJump = (t) => hud.onJamClick(t);
 hud.onToggleHeatmap = () => {
   heatmap.setVisible(!heatmap.visible);
+  losBadges.setVisible(heatmap.visible);
+  losBadges.update(game.traffic.junctionDelay);
   hud.setHeatmap(heatmap.visible);
   heatmap.updateDensity(game.traffic.density);
 };
@@ -201,6 +212,7 @@ view.onFrame((dt) => {
     hud.update();
     heatmap.setJams(game.jams);
     heatmap.updateDensity(game.traffic.density);
+    losBadges.update(game.traffic.junctionDelay);
     hud.reportJams(game.jams.map((j) => j.tile), game.traffic.time);
     stopView.update();
     inspector.refresh();

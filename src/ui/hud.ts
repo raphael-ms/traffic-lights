@@ -97,7 +97,7 @@ export class Hud {
     this.muteBtn = el('button', 'speed-btn', '🔊');
     this.muteBtn.addEventListener('click', () => this.onToggleMute());
     this.setMuted(false);
-    const undoBtn = el('button', 'speed-btn', '↶');
+    const undoBtn = el('button', 'speed-btn', '↩️');
     undoBtn.title = 'Undo last build (Ctrl/⌘+Z)';
     undoBtn.addEventListener('click', () => this.onUndo());
     menu.append(this.heatBtn, report, undoBtn, this.muteBtn, save, fresh, help);
