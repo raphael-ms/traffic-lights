@@ -26,6 +26,7 @@ export interface SaveData {
   clock?: number;
   achievements?: string[];
   oneWays?: [number, number][];
+  sandbox?: boolean;
 }
 
 export function serialize(game: Game): SaveData {
@@ -56,6 +57,7 @@ export function serialize(game: Game): SaveData {
     clock: game.clock.elapsed,
     achievements: [...game.achievements.earned],
     oneWays: [...w.grid.oneWay],
+    sandbox: game.progression.sandbox || undefined,
   };
 }
 
@@ -83,6 +85,7 @@ export function restore(game: Game, d: SaveData): boolean {
   w.rng.state = d.rng;
   game.trips.stats.flow = d.flow;
   game.clock.elapsed = d.clock ?? 0;
+  game.progression.sandbox = !!d.sandbox;
   game.progression.setStage(d.stage);
   game.achievements.restore(d.achievements);
   w.events.emit('roadsChanged', undefined);

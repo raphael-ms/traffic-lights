@@ -102,6 +102,8 @@ export interface GoalStatus {
 export class Progression {
   readonly events = new Emitter<ProgressEvents>();
   stageIndex = 0;
+  /** Free-build mode: everything unlocked, no goals. */
+  sandbox = false;
   readonly unlocked = new Set<Unlock>();
   private hold = 0;
   private econ = 0;
@@ -178,6 +180,14 @@ export class Progression {
     for (let i = 0; i <= this.stageIndex; i++) for (const u of STAGES[i].unlocks) this.unlocked.add(u);
     this.hold = 0;
     this.apply(false);
+  }
+
+  /** Switch to sandbox: the final stage with every unlock and a big budget. */
+  startSandbox(money = 1_000_000): void {
+    this.sandbox = true;
+    this.setStage(STAGES.length - 1);
+    this.world.money = money;
+    this.world.events.emit('moneyChanged', money);
   }
 
   advance(): void {

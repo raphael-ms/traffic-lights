@@ -31,6 +31,7 @@ import { HappeningView } from './render/happening';
 import { SceneryView } from './render/scenery';
 import { UnlockCard } from './ui/unlockCard';
 import { RainView } from './render/rain';
+import { GameMode, NewGameDialog } from './ui/newGame';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -62,7 +63,19 @@ view.scene.add(stopView.group);
 world.events.on('stopsChanged', () => stopView.rebuild());
 world.events.on('roadsChanged', () => stopView.rebuild());
 const saved = storage.load();
-if (!(saved && restore(game, saved))) seedVillage(world);
+const NEW_MODE_KEY = 'traffic-lights:new-mode';
+let startMode: GameMode = 'campaign';
+try {
+  if (localStorage.getItem(NEW_MODE_KEY) === 'sandbox') startMode = 'sandbox';
+  localStorage.removeItem(NEW_MODE_KEY);
+} catch {
+  /* storage unavailable: campaign */
+}
+const loaded = !!saved && restore(game, saved);
+if (!loaded) {
+  seedVillage(world);
+  if (startMode === 'sandbox') game.progression.startSandbox();
+}
 const scenery = new SceneryView(world);
 view.scene.add(scenery.group);
 world.events.on('roadsChanged', () => scenery.rebuild());
@@ -127,13 +140,21 @@ hud.onJamClick = (tile) => {
 const autosave = () => storage.save(serialize(game));
 setInterval(autosave, 20000);
 window.addEventListener('beforeunload', autosave);
-hud.onNewGame = () => {
-  if (!confirm('Start a new game? Your current city will be lost.')) return;
+const newGame = new NewGameDialog();
+document.body.append(newGame.root);
+hud.onNewGame = () => newGame.show();
+newGame.onPick = (mode) => {
   window.removeEventListener('beforeunload', autosave);
   storage.clear();
   tutorial.reset();
+  try {
+    localStorage.setItem(NEW_MODE_KEY, mode);
+  } catch {
+    /* falls back to the campaign */
+  }
   location.reload();
 };
+if (!loaded && startMode === 'sandbox') tutorial.dismiss();
 hud.onSave = () => {
   if (autosave()) hud.toast('Game saved', 'good');
   else hud.toast('Could not save (storage unavailable)', 'warn');

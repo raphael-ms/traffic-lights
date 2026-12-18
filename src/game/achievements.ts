@@ -73,6 +73,7 @@ export class Achievements {
   }
 
   update(dt: number): void {
+    if (this.game.progression.sandbox) return; // achievements are for the campaign
     this.timer += dt;
     if (this.timer < 1) return;
     this.timer = 0;
