@@ -5,6 +5,7 @@ import { World } from '../sim/world';
 import { Progression } from './progression';
 import { BUS_UPKEEP, TransitSystem } from '../sim/transit';
 import { HailSystem, TAXI_UPKEEP } from '../sim/hail';
+import { detectJams, Jam } from '../sim/jams';
 
 const STEP = 1 / 30;
 
@@ -20,6 +21,8 @@ export class Game {
   speed = 1;
   private acc = 0;
   private densityTimer = 0;
+  /** Current jam hotspots, refreshed once per sim second. */
+  jams: Jam[] = [];
 
   constructor(readonly world: World) {
     this.traffic = new TrafficSim(world.grid, {
@@ -84,6 +87,7 @@ export class Game {
     if (this.densityTimer >= 1) {
       this.densityTimer = 0;
       this.traffic.updateDensity();
+      this.jams = detectJams(this.traffic.vehicles);
     }
   }
 }

@@ -41,6 +41,11 @@ export class Hud {
   readonly topbar = el('div', 'topbar');
   onNewGame: () => void = () => {};
   onSave: () => void = () => {};
+  onToggleHeatmap: () => void = () => {};
+  onJamClick: (tile: number) => void = () => {};
+  private heatBtn!: HTMLButtonElement;
+  private lastJamToast = -Infinity;
+  private knownJams = new Set<number>();
 
   constructor(
     private game: Game,
@@ -69,7 +74,10 @@ export class Hud {
     const fresh = el('button', 'speed-btn', '↺ New');
     fresh.title = 'Start a new game';
     fresh.addEventListener('click', () => this.onNewGame());
-    menu.append(save, fresh);
+    this.heatBtn = el('button', 'speed-btn', '🌡 Traffic');
+    this.heatBtn.title = 'Traffic heatmap (T)';
+    this.heatBtn.addEventListener('click', () => this.onToggleHeatmap());
+    menu.append(this.heatBtn, save, fresh);
     this.topbar.append(menu);
     this.root.append(this.topbar, this.toolbar, this.toasts, this.tip);
 
@@ -86,6 +94,7 @@ export class Hud {
       const t = TOOLS.find((d) => d.key === e.key);
       if (t && this.isUnlocked(t)) this.selectTool(t.id);
       if (e.key === 'Escape') this.tools.cancel();
+      if (e.key === 't' || e.key === 'T') this.onToggleHeatmap();
       if (e.key === ' ') {
         e.preventDefault();
         this.setSpeed(this.game.speed === 0 ? this.lastSpeed : 0);
@@ -149,11 +158,27 @@ export class Hud {
     this.stats.flow.className = `stat-value ${flow > 0.7 ? 'good' : flow > 0.45 ? 'ok' : 'bad'}`;
   }
 
-  toast(text: string, kind: 'info' | 'warn' | 'good' = 'info'): void {
+  setHeatmap(on: boolean): void {
+    this.heatBtn.classList.toggle('active', on);
+  }
+
+  /** Announce new jam hotspots (rate-limited); clicking the toast jumps to it. */
+  reportJams(tiles: number[], now: number): void {
+    const fresh = tiles.filter((t) => !this.knownJams.has(t));
+    this.knownJams = new Set(tiles);
+    if (fresh.length === 0 || now - this.lastJamToast < 20) return;
+    this.lastJamToast = now;
+    const t = this.toast(`🚨 Traffic jam forming! Click to look`, 'warn', 5000);
+    t.classList.add('clickable');
+    t.addEventListener('click', () => this.onJamClick(fresh[0]));
+  }
+
+  toast(text: string, kind: 'info' | 'warn' | 'good' = 'info', ms = 2600): HTMLElement {
     const t = el('div', `toast ${kind}`, text);
     this.toasts.append(t);
-    setTimeout(() => t.classList.add('fade'), 2600);
-    setTimeout(() => t.remove(), 3200);
+    setTimeout(() => t.classList.add('fade'), ms);
+    setTimeout(() => t.remove(), ms + 600);
+    return t;
   }
 
   setTip(text: string, x: number, y: number): void {
