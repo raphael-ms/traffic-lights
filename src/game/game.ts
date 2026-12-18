@@ -4,6 +4,7 @@ import { TripManager } from '../sim/trips';
 import { World } from '../sim/world';
 import { Progression } from './progression';
 import { BUS_UPKEEP, TransitSystem } from '../sim/transit';
+import { HailSystem, TAXI_UPKEEP } from '../sim/hail';
 
 const STEP = 1 / 30;
 
@@ -14,6 +15,7 @@ export class Game {
   readonly city: City;
   readonly progression: Progression;
   readonly transit: TransitSystem;
+  readonly hail: HailSystem;
   /** Simulation speed multiplier; 0 = paused. */
   speed = 1;
   private acc = 0;
@@ -21,16 +23,30 @@ export class Game {
 
   constructor(readonly world: World) {
     this.traffic = new TrafficSim(world.grid, {
-      onArrive: (v) => (v.kind === 'bus' ? this.transit.onBusEnd(v, true) : this.trips.onArrive(v)),
-      onGiveUp: (v) => (v.kind === 'bus' ? this.transit.onBusEnd(v, false) : this.trips.onGiveUp()),
-      onStop: (v) => this.transit.onStop(v),
+      onArrive: (v) => {
+        if (v.kind === 'bus') this.transit.onBusEnd(v, true);
+        else if (v.kind === 'taxi' || v.kind === 'rideshare') this.hail.onArrive(v);
+        else this.trips.onArrive(v);
+      },
+      onGiveUp: (v) => {
+        if (v.kind === 'bus') this.transit.onBusEnd(v, false);
+        else if (v.kind === 'taxi' || v.kind === 'rideshare') this.hail.onGiveUp(v);
+        else this.trips.onGiveUp();
+      },
+      onStop: (v) => {
+        if (v.kind === 'bus') this.transit.onStop(v);
+        else if (v.kind === 'taxi' || v.kind === 'rideshare') this.hail.onStop(v);
+      },
     });
     this.trips = new TripManager(world, this.traffic);
     this.city = new City(world);
     this.progression = new Progression(world, this.city, this.trips.stats);
     this.transit = new TransitSystem(world, this.traffic, this.trips);
     this.transit.enabled = () => this.progression.unlocked.has('bus');
-    this.progression.extraUpkeep = () => this.transit.busCount * BUS_UPKEEP;
+    this.hail = new HailSystem(world, this.traffic, this.trips);
+    this.hail.taxiEnabled = () => this.progression.unlocked.has('taxi');
+    this.hail.rideEnabled = () => this.progression.unlocked.has('rideshare');
+    this.progression.extraUpkeep = () => this.transit.busCount * BUS_UPKEEP + this.hail.fleetSize * TAXI_UPKEEP;
     world.events.on('roadsChanged', () => {
       this.traffic.validatePaths();
     });
@@ -62,6 +78,7 @@ export class Game {
     this.city.update(dt);
     this.trips.update(dt);
     this.transit.update(dt);
+    this.hail.update();
     this.traffic.step(dt);
     this.densityTimer += dt;
     if (this.densityTimer >= 1) {
