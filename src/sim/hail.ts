@@ -12,11 +12,11 @@ export const TAXI_RADIUS = 6;
 export const TAXI_SHARE = 0.3;
 export const TAXI_COLOR = 0xffc300;
 export const TAXI_UPKEEP = 0.8;
-export const RIDESHARE_SHARE = 0.25;
+export const RIDESHARE_SHARE = 0.15;
 /** Walking distance to a ride-hail zone. */
 export const ZONE_RADIUS = 3;
 /** Curbside dwell when stopping in the travel lane (s). */
-export const CURB_DWELL = 3.5;
+export const CURB_DWELL = 2.5;
 /** Dwell at a proper stand or zone (s). */
 export const ZONE_DWELL = 0.8;
 const SPAWN_TIMEOUT = 10;
