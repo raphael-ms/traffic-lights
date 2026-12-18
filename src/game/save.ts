@@ -22,6 +22,7 @@ export interface SaveData {
   stage: number;
   flow: number;
   savedAt: number;
+  clock?: number;
 }
 
 export function serialize(game: Game): SaveData {
@@ -48,6 +49,7 @@ export function serialize(game: Game): SaveData {
     stage: game.progression.stageIndex,
     flow: game.trips.stats.flow,
     savedAt: Date.now(),
+    clock: game.clock.elapsed,
   };
 }
 
@@ -72,6 +74,7 @@ export function restore(game: Game, d: SaveData): boolean {
   w.money = d.money;
   w.rng.state = d.rng;
   game.trips.stats.flow = d.flow;
+  game.clock.elapsed = d.clock ?? 0;
   game.progression.setStage(d.stage);
   w.events.emit('roadsChanged', undefined);
   w.events.emit('buildingsChanged', undefined);
