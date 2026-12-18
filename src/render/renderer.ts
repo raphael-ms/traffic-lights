@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 export interface View {
   scene: THREE.Scene;
+  sun: THREE.DirectionalLight;
+  hemi: THREE.HemisphereLight;
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
   start(): void;
@@ -48,6 +50,8 @@ export function createRenderer(container: HTMLElement): View {
 
   return {
     scene,
+    sun,
+    hemi,
     camera,
     renderer,
     onFrame(cb) {

@@ -48,6 +48,8 @@ export class TripManager {
   private acc = 0;
   /** Multiplies trip generation (time-of-day, difficulty). */
   rateScale = 1;
+  /** Time-of-day demand multiplier, set by the game clock. */
+  timeScale = 1;
   /**
    * Alternative modes (transit, taxis). Each may claim a trip; return true
    * to take it, in which case no private car is spawned.
@@ -124,7 +126,7 @@ export class TripManager {
     const g = this.world.grid;
     for (const home of this.world.buildings.list) {
       if (home.kind !== 'home' || home.facing === -1) continue;
-      const p = capacityOf(home) * TRIP_RATE * this.rateScale * dt;
+      const p = capacityOf(home) * TRIP_RATE * this.rateScale * this.timeScale * dt;
       if (!rng.chance(p)) continue;
       const a = this.world.buildings.accessTile(home)!;
       const group = this.destByComp.get(comp[g.idx(a.x, a.z)]);

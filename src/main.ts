@@ -22,6 +22,7 @@ import { tileCenter } from './sim/grid';
 import { Tutorial } from './game/tutorial';
 import { TutorialPanel } from './ui/tutorialPanel';
 import { HelpOverlay } from './ui/help';
+import { DayNightLighting } from './render/daynight';
 import { seedVillage } from './sim/scenario';
 import { restore, serialize, storage } from './game/save';
 
@@ -59,6 +60,7 @@ if (!(saved && restore(game, saved))) seedVillage(world);
 const roundaboutView = new RoundaboutView(world);
 view.scene.add(roundaboutView.group);
 world.events.on('roundaboutsChanged', () => roundaboutView.rebuild());
+const lighting = new DayNightLighting(view.scene, view.sun, view.hemi);
 const heatmap = new HeatmapView(grid);
 view.scene.add(heatmap.group);
 const tools = new ToolController(world);
@@ -109,6 +111,7 @@ view.onFrame((dt) => {
   vehicleView.update(game.traffic.vehicles);
   signalView.update();
   heatmap.update(dt);
+  lighting.update(game.clock.hour);
   uiTimer += dt;
   if (uiTimer > 0.25) {
     uiTimer = 0;

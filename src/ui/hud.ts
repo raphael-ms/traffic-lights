@@ -2,6 +2,7 @@ import { Game } from '../game/game';
 import { ToolController, ToolId } from '../game/tools';
 import { el } from './dom';
 import { STAGES, Unlock } from '../game/progression';
+import { PERIOD_LABEL } from '../sim/clock';
 
 interface ToolDef {
   id: ToolId;
@@ -54,6 +55,7 @@ export class Hud {
     private tools: ToolController,
   ) {
     this.topbar.append(el('div', 'brand', '🚦 Traffic Lights'));
+    this.addStat('time', 'Day 1');
     this.addStat('money', 'Budget');
     this.addStat('pop', 'Population');
     this.addStat('jobs', 'Jobs');
@@ -154,6 +156,11 @@ export class Hud {
     const w = this.game.world;
     const t = w.buildings.totals();
     const flow = this.game.trips.stats.flow;
+    const clock = this.game.clock;
+    const period = PERIOD_LABEL[clock.period];
+    const space = period.indexOf(' ');
+    this.stats.time.textContent = `${clock.label()} ${period.slice(0, space)}`;
+    (this.stats.time.previousSibling as HTMLElement).textContent = `Day ${clock.day} · ${period.slice(space + 1)}`;
     this.stats.money.textContent = `$${Math.floor(w.money).toLocaleString()}`;
     this.stats.money.classList.toggle('negative', w.money < 0);
     this.stats.pop.textContent = t.residents.toLocaleString();
