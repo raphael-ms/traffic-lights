@@ -1,9 +1,43 @@
 # traffic-lights
 
-A low-poly 3D traffic engineering game built with Three.js. You're the city's
-traffic engineer: lay out roads, set up signals, and add transit (bus stops,
-taxi and ride-hail spots) to keep traffic moving as a small town grows into a
-big city.
+A low-poly 3D traffic engineering game built with Three.js. You are the city's
+traffic engineer. Lay out the street network, tame junctions with lights and
+roundabouts, and give people other ways to travel (buses, taxis, ride-hail).
+If the city keeps moving, it grows from a village into a megacity.
+
+**Play it:** https://raphael-ms.github.io/traffic-lights/
+
+![A megacity with avenues, roundabouts, signals and bus stops](docs/screenshot.png)
+
+## How it plays
+
+- **Every car is simulated.** Residents travel between homes, jobs and shops,
+  and each one picks a route with A* that takes congestion into account.
+  Junctions use reservations, so a bad layout will gridlock.
+- **Traffic flow drives growth.** Taxes pay for construction. The city only
+  grows while trips get where they're going, and failed or slow trips lower
+  your flow score.
+- **Five stages:** Village → Town → City → Metropolis → Megacity. Each stage
+  unlocks more land and new tools.
+- **Day and night:** rush hours bring demand peaks in the morning and evening.
+
+### Tools
+
+| Key | Tool | Notes |
+| --- | --- | --- |
+| 1 | Inspect | Click a tile, signal or stop to see details |
+| 2 | Road | Drag to build a two-way street |
+| 8 | Avenue | Two lanes each way; cars choose lanes ahead of turns (City) |
+| 3 | Lights | Fixed or adaptive (City) timing |
+| 7 | Roundabout | Yield-on-entry ring (Town) |
+| 4 | Bus stop | Stops link up into bus lines, and riders can transfer between lines (Town) |
+| 5 | Taxi stand | Each stand runs its own fleet of cabs (City) |
+| 6 | Ride-hail | A pickup zone for app-based rides (Metropolis) |
+| 0 | Bulldoze | Remove roads and fixtures for a partial refund |
+
+Other keys: **Space** pauses, **T** toggles the traffic heatmap, **R** opens
+the city report, **?** shows help. Your game saves to the browser
+automatically.
 
 ## Development
 
@@ -13,5 +47,9 @@ npm run dev      # start the dev server
 npm test         # run simulation unit tests
 npm run build    # type-check and build for production
 ```
+
+The code lives in `src/`: `sim/` holds the headless simulation (grid, traffic,
+trips, transit), `game/` handles the loop, progression and saves, `render/`
+draws the Three.js scene, and `ui/` contains the DOM overlays.
 
 Every merge to `main` deploys to GitHub Pages.
