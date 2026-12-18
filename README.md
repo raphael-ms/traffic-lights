@@ -19,6 +19,8 @@ If the city keeps moving, it grows from a village into a megacity.
   your flow score.
 - **Five stages:** Village → Town → City → Metropolis → Megacity. Each stage
   unlocks more land and new tools.
+- **Sandbox:** pick it from ↺ New for the whole map, every tool and $1,000,000,
+  with no goals.
 - **Day and night:** rush hours bring demand peaks in the morning and evening.
 - **Weather:** from Town on, passing showers slow every driver by up to 25%,
   so a network running near capacity feels it first.

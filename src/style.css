@@ -139,3 +139,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .unlock-grant { color: #1e8e4e; font-weight: 700; margin: 10px 0; }
 .tool.fresh { position: relative; }
 .tool.fresh::after { content: 'NEW'; position: absolute; top: -6px; right: -4px; background: #e63946; color: #fff; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 6px; }
+.newgame-option { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; margin: 8px 0; padding: 12px; border: 2px solid #e4e7eb; border-radius: 10px; background: #fff; font: inherit; color: inherit; cursor: pointer; }
+.newgame-option:hover { border-color: #2f80ed; background: #f5f9ff; }

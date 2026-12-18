@@ -39,8 +39,12 @@ export class GoalsPanel {
     const p = this.game.progression;
     const s = p.stage;
     const next = STAGES[p.stageIndex + 1];
-    this.title.textContent = `${s.icon} ${s.name}`;
-    this.blurb.textContent = p.isFinal ? s.blurb : `Reach the goals to grow into a ${next.name}.`;
+    this.title.textContent = p.sandbox ? '🧪 Sandbox' : `${s.icon} ${s.name}`;
+    this.blurb.textContent = p.sandbox
+      ? 'Every tool unlocked and the whole map open. Build freely and watch how traffic responds.'
+      : p.isFinal
+        ? s.blurb
+        : `Reach the goals to grow into a ${next.name}.`;
     this.goalsBox.style.display = p.isFinal ? 'none' : 'block';
     this.popBar.label.textContent = '👥 Population';
     this.flowBar.label.textContent = '🚗 Traffic flow';
