@@ -59,7 +59,7 @@ export const STAGES: Stage[] = [
     icon: '🌆',
     area: 56,
     maxLevel: 3,
-    population: 2200,
+    population: 1600,
     flow: 0.5,
     unlocks: ['rideshare'],
     grant: 8000,

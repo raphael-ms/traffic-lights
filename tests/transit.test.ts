@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/game';
 import { World } from '../src/sim/world';
-import { orderStops } from '../src/sim/transit';
+import { orderStops, splitLines } from '../src/sim/transit';
 
 function town() {
   const world = new World(40, 40, 50000, 3);
@@ -79,5 +79,51 @@ describe('TransitSystem', () => {
     const home = world.buildings.add('home', 15, 9)!;
     const work = world.buildings.add('work', 25, 21)!;
     expect(game.transit.choose({ from: home.id, to: work.id, purpose: 'commute' }, home, work)).toBe(false);
+  });
+});
+
+describe('multiple lines', () => {
+  it('splits long stop tours into overlapping lines', () => {
+    const tour = Array.from({ length: 20 }, (_, i) => i);
+    const lines = splitLines(tour, 8);
+    expect(lines.every((l) => l.length <= 10 && l.length >= 2)).toBe(true);
+    expect(lines[0][7]).toBe(lines[1][0]);
+    expect(new Set(lines.flat())).toEqual(new Set(tour));
+  });
+
+  it('runs several lines on one big network and keeps riders for other lines waiting', () => {
+    const world = new World(40, 40, 99999, 3);
+    const tiles = [];
+    for (let x = 4; x <= 36; x++) tiles.push({ x, z: 10 }, { x, z: 30 });
+    for (let z = 11; z <= 29; z++) tiles.push({ x: 4, z }, { x: 36, z });
+    world.buildRoads(tiles);
+    const game = new Game(world);
+    world.grid.unlockCentered(40);
+    game.progression.unlocked.add('bus');
+    for (let x = 6; x <= 34; x += 3) world.placeStop(x, 10, 'bus');
+    for (let x = 6; x <= 34; x += 3) world.placeStop(x, 30, 'bus');
+    expect(game.transit.lines.length).toBeGreaterThan(1);
+    expect(game.transit.lines.every((l) => l.stops.length <= 10)).toBe(true);
+  });
+});
+
+describe('transfers', () => {
+  it('plans a journey across two lines that share a stop', () => {
+    const world = new World(60, 60, 99999, 3);
+    const tiles = [];
+    for (let x = 2; x <= 57; x++) tiles.push({ x, z: 20 });
+    world.buildRoads(tiles);
+    const game = new Game(world);
+    world.grid.unlockCentered(60);
+    game.progression.unlocked.add('bus');
+    // 15 stops along one long street: more than one line.
+    for (let x = 4; x <= 56; x += 4) world.placeStop(x, 20, 'bus');
+    expect(game.transit.lines.length).toBeGreaterThan(1);
+    const home = world.buildings.add('home', 4, 19)!;
+    const work = world.buildings.add('work', 56, 21)!;
+    const plan = game.transit.plan(home, work)!;
+    expect(plan).not.toBeNull();
+    expect(plan.legs.length).toBeGreaterThan(1);
+    expect(plan.legs[plan.legs.length - 1].to).toBe(world.grid.idx(56, 20));
   });
 });
