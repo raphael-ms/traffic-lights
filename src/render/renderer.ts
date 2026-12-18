@@ -13,7 +13,7 @@ export function createRenderer(container: HTMLElement): View {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -38,7 +38,7 @@ export function createRenderer(container: HTMLElement): View {
   scene.add(sun);
 
   const frameCallbacks: Array<(dt: number) => void> = [];
-  const clock = new THREE.Clock();
+  const timer = new THREE.Timer();
 
   window.addEventListener('resize', () => {
     camera.aspect = container.clientWidth / container.clientHeight;
@@ -55,7 +55,8 @@ export function createRenderer(container: HTMLElement): View {
     },
     start() {
       renderer.setAnimationLoop(() => {
-        const dt = Math.min(clock.getDelta(), 0.1);
+        timer.update();
+        const dt = Math.min(timer.getDelta(), 0.1);
         for (const cb of frameCallbacks) cb(dt);
         renderer.render(scene, camera);
       });
