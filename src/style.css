@@ -2,3 +2,25 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 #app { position: fixed; inset: 0; }
 #app canvas { display: block; }
+
+.hud { position: fixed; inset: 0; pointer-events: none; color: #1f2933; }
+.hud button, .hud .panel { pointer-events: auto; }
+.topbar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 12px; align-items: center; }
+.brand { font-weight: 700; font-size: 16px; background: rgba(255,255,255,0.88); padding: 8px 14px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+.stat { display: flex; flex-direction: column; background: rgba(255,255,255,0.88); padding: 5px 14px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); min-width: 90px; }
+.stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7785; }
+.stat-value { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-value.negative { color: #c0392b; }
+.toolbar { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(255,255,255,0.9); padding: 6px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
+.tool { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 68px; padding: 6px 4px; border: 2px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
+.tool:hover { background: #eef2f6; }
+.tool.active { border-color: #2f80ed; background: #e7f0fd; }
+.tool:disabled { opacity: 0.35; cursor: not-allowed; }
+.tool-icon { font-size: 22px; line-height: 1; }
+.tool-label { font-size: 11px; font-weight: 600; }
+.toasts { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.toast { background: rgba(31,41,51,0.9); color: white; padding: 8px 14px; border-radius: 8px; font-size: 13px; transition: opacity 0.5s; }
+.toast.warn { background: rgba(192,57,43,0.92); }
+.toast.good { background: rgba(39,174,96,0.92); }
+.toast.fade { opacity: 0; }
+.cursor-tip { position: absolute; top: 0; left: 0; display: none; background: rgba(31,41,51,0.88); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 7px; border-radius: 6px; white-space: nowrap; }

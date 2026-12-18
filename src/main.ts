@@ -3,7 +3,12 @@ import { createCameraControls } from './render/camera';
 import { GroundView } from './render/ground';
 import { TilePicker } from './render/picker';
 import { TileCursor } from './render/cursor';
-import { Grid } from './sim/grid';
+import { RoadView } from './render/roads';
+import { PreviewView } from './render/preview';
+import { World } from './sim/world';
+import { ToolController } from './game/tools';
+import { Hud } from './ui/hud';
+import { TileXZ } from './game/paths';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -12,26 +17,77 @@ const MAP_SIZE = 64;
 const START_SIZE = 16;
 
 const view = createRenderer(container);
-const grid = new Grid(MAP_SIZE, MAP_SIZE);
-grid.unlockCentered(START_SIZE);
+const world = new World(MAP_SIZE, START_SIZE);
+const grid = world.grid;
 
 const ground = new GroundView(grid);
 view.scene.add(ground.group);
+const roads = new RoadView(grid);
+view.scene.add(roads.group);
+world.events.on('roadsChanged', () => roads.rebuild());
 
 const controls = createCameraControls(view.camera, view.renderer.domElement);
 view.camera.position.set(11, 14, 11);
 view.onFrame((dt) => controls.tick(dt));
 
+const tools = new ToolController(world);
+const hud = new Hud(world, tools);
+document.body.append(hud.root);
+
 const picker = new TilePicker(grid, view.camera, view.renderer.domElement);
 const cursor = new TileCursor(grid);
-view.scene.add(cursor.mesh);
+const preview = new PreviewView(grid);
+view.scene.add(cursor.mesh, preview.mesh);
 
-view.renderer.domElement.addEventListener('pointermove', (e) => {
-  const t = picker.pick(e.clientX, e.clientY);
-  if (t) cursor.show(t.x, t.z, grid.isUnlocked(t.x, t.z));
+let hover: TileXZ | null = null;
+let pointer = { x: 0, y: 0 };
+
+function refreshPreview(): void {
+  const p = tools.preview(hover);
+  if (p && (tools.dragging || tools.tool !== 'select')) {
+    preview.show(p.tiles, p.valid);
+    hud.setTip(p.label, pointer.x, pointer.y);
+  } else {
+    preview.clear();
+    hud.setTip('', 0, 0);
+  }
+  if (hover && tools.tool === 'select') cursor.show(hover.x, hover.z, true);
   else cursor.hide();
+}
+
+const canvas = view.renderer.domElement;
+canvas.addEventListener('pointermove', (e) => {
+  pointer = { x: e.clientX, y: e.clientY };
+  hover = picker.pick(e.clientX, e.clientY);
+  if (hover) tools.move(hover);
+  refreshPreview();
 });
-view.renderer.domElement.addEventListener('pointerleave', () => cursor.hide());
-view.renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const t = picker.pick(e.clientX, e.clientY);
+  if (!t) return;
+  canvas.setPointerCapture(e.pointerId);
+  tools.begin(t);
+  refreshPreview();
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (e.button === 0 && tools.dragging) {
+    tools.commit();
+    refreshPreview();
+  }
+});
+canvas.addEventListener('pointerleave', () => {
+  hover = null;
+  refreshPreview();
+});
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  tools.cancel();
+  refreshPreview();
+});
 
 view.start();
+
+if (import.meta.env.DEV) {
+  (window as unknown as { __game: unknown }).__game = { world, view, tools };
+}
