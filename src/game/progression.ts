@@ -41,7 +41,7 @@ export const STAGES: Stage[] = [
     flow: 0.6,
     unlocks: ['bus', 'roundabout', 'oneway'],
     grant: 1500,
-    blurb: 'Buses and roundabouts unlocked! Bus stops take cars off the road; roundabouts keep junctions moving.',
+    blurb: 'Buses, roundabouts and one-way streets unlocked! Bus stops take cars off the road; roundabouts keep junctions moving.',
   },
   {
     name: 'City',
@@ -88,6 +88,8 @@ export const SIGNAL_UPKEEP = 0.6;
 
 export type ProgressEvents = {
   stageChanged: Stage;
+  /** A stage reached in play (not when loading a save). */
+  stageAdvanced: Stage;
 };
 
 export interface GoalStatus {
@@ -133,6 +135,7 @@ export class Progression {
     }
     this.world.events.emit('areaChanged', undefined);
     this.events.emit('stageChanged', s);
+    if (announce) this.events.emit('stageAdvanced', s);
   }
 
   goals(): GoalStatus {

@@ -129,3 +129,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 }
 .goals-suppress { margin-top: 8px; padding: 6px 9px; border-radius: 8px; background: #fde8e6; color: #9b2c1f; font-size: 12px; font-weight: 600; }
 .jam-advice { margin: 2px 0 8px; padding: 7px 9px; border-radius: 8px; background: #fde8e6; color: #9b2c1f; font-size: 12px; font-weight: 600; }
+.unlock-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 340px; padding: 16px 18px; font-size: 13px; z-index: 15; animation: unlock-pop 0.35s ease-out; }
+@keyframes unlock-pop { from { transform: translate(-50%, -46%) scale(0.95); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+.unlock-title { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+.unlock-row { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; }
+.unlock-icon { font-size: 22px; width: 30px; text-align: center; }
+.unlock-name { font-weight: 700; }
+.unlock-desc { color: #52606d; font-size: 12px; }
+.unlock-grant { color: #1e8e4e; font-weight: 700; margin: 10px 0; }
+.tool.fresh { position: relative; }
+.tool.fresh::after { content: 'NEW'; position: absolute; top: -6px; right: -4px; background: #e63946; color: #fff; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 6px; }
