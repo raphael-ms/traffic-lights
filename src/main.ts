@@ -32,6 +32,7 @@ import { SceneryView } from './render/scenery';
 import { UnlockCard } from './ui/unlockCard';
 import { RainView } from './render/rain';
 import { GameMode, NewGameDialog } from './ui/newGame';
+import { UndoStack } from './game/undo';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -140,6 +141,21 @@ hud.onJamClick = (tile) => {
 const autosave = () => storage.save(serialize(game));
 setInterval(autosave, 20000);
 window.addEventListener('beforeunload', autosave);
+const undo = new UndoStack(world);
+const doUndo = () => {
+  if (undo.undo()) {
+    hud.toast('↶ Undone', 'info');
+    sound.play('demolish');
+  } else hud.toast('Nothing to undo', 'warn');
+};
+hud.onUndo = doUndo;
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    doUndo();
+  }
+});
 const newGame = new NewGameDialog();
 document.body.append(newGame.root);
 hud.onNewGame = () => newGame.show();
@@ -289,7 +305,9 @@ canvas.addEventListener('pointerup', (e) => {
   }
   if (e.button === 0 && tools.dragging) {
     const before = world.money;
+    undo.begin();
     tools.commit();
+    undo.commit();
     if (world.money < before) sound.play('build');
     else if (world.money > before) sound.play('demolish');
     refreshPreview();

@@ -49,6 +49,7 @@ export class Hud {
   onHelp: () => void = () => {};
   onReport: () => void = () => {};
   onToggleMute: () => void = () => {};
+  onUndo: () => void = () => {};
   private muteBtn!: HTMLButtonElement;
   onToggleHeatmap: () => void = () => {};
   onJamClick: (tile: number) => void = () => {};
@@ -96,7 +97,10 @@ export class Hud {
     this.muteBtn = el('button', 'speed-btn', '🔊');
     this.muteBtn.addEventListener('click', () => this.onToggleMute());
     this.setMuted(false);
-    menu.append(this.heatBtn, report, this.muteBtn, save, fresh, help);
+    const undoBtn = el('button', 'speed-btn', '↶');
+    undoBtn.title = 'Undo last build (Ctrl/⌘+Z)';
+    undoBtn.addEventListener('click', () => this.onUndo());
+    menu.append(this.heatBtn, report, undoBtn, this.muteBtn, save, fresh, help);
     this.topbar.append(menu);
     this.root.append(this.topbar, this.toolbar, this.toasts, this.tip);
 
