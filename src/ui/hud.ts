@@ -39,6 +39,8 @@ export class Hud {
   private speedButtons: HTMLButtonElement[] = [];
   private lastSpeed = 1;
   readonly topbar = el('div', 'topbar');
+  onNewGame: () => void = () => {};
+  onSave: () => void = () => {};
 
   constructor(
     private game: Game,
@@ -60,6 +62,15 @@ export class Hud {
       speed.append(b);
     });
     this.topbar.append(speed);
+    const menu = el('div', 'speed panel menu');
+    const save = el('button', 'speed-btn', '💾');
+    save.title = 'Save now (the game also autosaves)';
+    save.addEventListener('click', () => this.onSave());
+    const fresh = el('button', 'speed-btn', '↺ New');
+    fresh.title = 'Start a new game';
+    fresh.addEventListener('click', () => this.onNewGame());
+    menu.append(save, fresh);
+    this.topbar.append(menu);
     this.root.append(this.topbar, this.toolbar, this.toasts, this.tip);
 
     for (const t of TOOLS) {

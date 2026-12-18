@@ -17,6 +17,7 @@ import { VehicleView } from './render/vehicles';
 import { SignalView } from './render/signals';
 import { StopView } from './render/stops';
 import { seedVillage } from './sim/scenario';
+import { restore, serialize, storage } from './game/save';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -36,7 +37,6 @@ world.events.on('roadsChanged', () => roads.rebuild());
 const buildingView = new BuildingView(world);
 view.scene.add(buildingView.group);
 world.events.on('buildingsChanged', () => buildingView.rebuild());
-seedVillage(world);
 
 const signalView = new SignalView(world);
 view.scene.add(signalView.group);
@@ -48,10 +48,26 @@ const stopView = new StopView(world, (t) => game.transit.waitingAt(t));
 view.scene.add(stopView.group);
 world.events.on('stopsChanged', () => stopView.rebuild());
 world.events.on('roadsChanged', () => stopView.rebuild());
+const saved = storage.load();
+if (!(saved && restore(game, saved))) seedVillage(world);
 const tools = new ToolController(world);
 const hud = new Hud(game, tools);
 const inspector = new Inspector(game);
 const goals = new GoalsPanel(game);
+const autosave = () => storage.save(serialize(game));
+setInterval(autosave, 20000);
+window.addEventListener('beforeunload', autosave);
+hud.onNewGame = () => {
+  if (!confirm('Start a new game? Your current city will be lost.')) return;
+  window.removeEventListener('beforeunload', autosave);
+  storage.clear();
+  location.reload();
+};
+hud.onSave = () => {
+  if (autosave()) hud.toast('Game saved', 'good');
+  else hud.toast('Could not save (storage unavailable)', 'warn');
+};
+if (saved) hud.toast(`Welcome back! Loaded your ${game.progression.stage.name.toLowerCase()}.`, 'good');
 hud.root.append(inspector.root, goals.root);
 document.body.append(hud.root);
 let uiTimer = 0;
