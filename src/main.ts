@@ -18,6 +18,9 @@ import { SignalView } from './render/signals';
 import { StopView } from './render/stops';
 import { HeatmapView } from './render/heatmap';
 import { tileCenter } from './sim/grid';
+import { Tutorial } from './game/tutorial';
+import { TutorialPanel } from './ui/tutorialPanel';
+import { HelpOverlay } from './ui/help';
 import { seedVillage } from './sim/scenario';
 import { restore, serialize, storage } from './game/save';
 
@@ -58,6 +61,12 @@ const tools = new ToolController(world);
 const hud = new Hud(game, tools);
 const inspector = new Inspector(game);
 const goals = new GoalsPanel(game);
+const tutorial = new Tutorial(game);
+const tutorialPanel = new TutorialPanel(tutorial, (title) => hud.toast(`✅ ${title}`, 'good'));
+const help = new HelpOverlay();
+hud.root.append(tutorialPanel.root);
+document.body.append(help.root);
+hud.onHelp = () => help.toggle();
 hud.onToggleHeatmap = () => {
   heatmap.setVisible(!heatmap.visible);
   hud.setHeatmap(heatmap.visible);
@@ -78,6 +87,7 @@ hud.onNewGame = () => {
   if (!confirm('Start a new game? Your current city will be lost.')) return;
   window.removeEventListener('beforeunload', autosave);
   storage.clear();
+  tutorial.reset();
   location.reload();
 };
 hud.onSave = () => {
@@ -105,6 +115,7 @@ view.onFrame((dt) => {
     stopView.update();
     inspector.refresh();
     goals.update();
+    tutorialPanel.update();
   }
   buildingView.updateWarnings(dt);
 });

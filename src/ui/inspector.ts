@@ -114,6 +114,7 @@ export class Inspector {
     const idx = w.grid.idx(t.x, t.z);
     const sig = w.signals.get(idx)!;
     this.title.textContent = '🚦 Signalized junction';
+    this.game.tutorialFlags.add('inspectedJunction');
     const state = this.row('Now', '');
     const queue = this.row('Waiting', '');
     const cycle = this.row('Cycle', '');
@@ -194,6 +195,7 @@ export class Inspector {
     const t = this.tile!;
     const idx = w.grid.idx(t.x, t.z);
     this.title.textContent = '✚ Junction';
+    this.game.tutorialFlags.add('inspectedJunction');
     this.body.append(el('p', 'hint', 'Unsignalized: drivers take turns, one approach at a time. Busy junctions jam quickly.'));
     const queue = this.row('Waiting', '');
     const add = el('button', 'btn', `Add traffic lights ($${COSTS.signal})`);

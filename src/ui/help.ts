@@ -1,0 +1,83 @@
+import { el } from './dom';
+
+const SECTIONS: [string, [string, string][]][] = [
+  [
+    'Camera',
+    [
+      ['Right-drag / WASD', 'Pan'],
+      ['Scroll', 'Zoom'],
+      ['Middle-drag', 'Rotate'],
+    ],
+  ],
+  [
+    'Building',
+    [
+      ['1', 'Inspect'],
+      ['2', 'Road (drag)'],
+      ['3', 'Traffic lights'],
+      ['4 / 5 / 6', 'Bus stop / Taxi stand / Ride-hail zone'],
+      ['0', 'Bulldoze (click a stop or lights to remove only that)'],
+      ['Right-click / Esc', 'Cancel drag'],
+    ],
+  ],
+  [
+    'Simulation',
+    [
+      ['Space', 'Pause / resume'],
+      ['T', 'Traffic heatmap'],
+      ['?', 'This help'],
+    ],
+  ],
+];
+
+/** Modal listing controls and the core loop. */
+export class HelpOverlay {
+  readonly root = el('div', 'help-backdrop');
+
+  constructor() {
+    const card = el('div', 'panel help');
+    const head = el('div', 'panel-head');
+    const close = el('button', 'panel-close', '×');
+    close.addEventListener('click', () => this.hide());
+    head.append(el('div', 'panel-title', '🚦 How to play'), close);
+    card.append(head);
+    card.append(
+      el(
+        'p',
+        'hint',
+        'You are the city traffic engineer. Residents drive between homes, jobs and shops. Keep traffic flowing so the city grows from a village into a megacity. Bad traffic slows growth and earns you less.',
+      ),
+    );
+    for (const [title, rows] of SECTIONS) {
+      card.append(el('div', 'help-section', title));
+      for (const [k, v] of rows) {
+        const r = el('div', 'kv');
+        r.append(el('span', 'kbd', k), el('span', 'v', v));
+        card.append(r);
+      }
+    }
+    this.root.append(card);
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) this.hide();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.key === '?') this.toggle();
+      else if (e.key === 'Escape') this.hide();
+    });
+    this.hide();
+  }
+
+  toggle(): void {
+    if (this.root.style.display === 'none') this.show();
+    else this.hide();
+  }
+
+  show(): void {
+    this.root.style.display = 'flex';
+  }
+
+  hide(): void {
+    this.root.style.display = 'none';
+  }
+}
