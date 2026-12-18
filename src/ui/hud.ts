@@ -44,6 +44,7 @@ export class Hud {
   onNewGame: () => void = () => {};
   onSave: () => void = () => {};
   onHelp: () => void = () => {};
+  onReport: () => void = () => {};
   onToggleHeatmap: () => void = () => {};
   onJamClick: (tile: number) => void = () => {};
   private heatBtn!: HTMLButtonElement;
@@ -84,7 +85,10 @@ export class Hud {
     const help = el('button', 'speed-btn', '?');
     help.title = 'How to play (?)';
     help.addEventListener('click', () => this.onHelp());
-    menu.append(this.heatBtn, save, fresh, help);
+    const report = el('button', 'speed-btn', '📊');
+    report.title = 'City report (R)';
+    report.addEventListener('click', () => this.onReport());
+    menu.append(this.heatBtn, report, save, fresh, help);
     this.topbar.append(menu);
     this.root.append(this.topbar, this.toolbar, this.toasts, this.tip);
 
@@ -102,6 +106,7 @@ export class Hud {
       if (t && this.isUnlocked(t)) this.selectTool(t.id);
       if (e.key === 'Escape') this.tools.cancel();
       if (e.key === 't' || e.key === 'T') this.onToggleHeatmap();
+      if (e.key === 'r' || e.key === 'R') this.onReport();
       if (e.key === ' ') {
         e.preventDefault();
         this.setSpeed(this.game.speed === 0 ? this.lastSpeed : 0);

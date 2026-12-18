@@ -83,3 +83,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .seg-btn { flex: 1; border: none; background: transparent; padding: 6px; border-radius: 7px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; color: #3e4c59; }
 .seg-btn.active { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.15); color: #1f2933; }
 .seg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.report { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); width: 300px; padding: 12px 14px; font-size: 13px; max-height: calc(100vh - 180px); overflow: auto; }
+.chart { margin: 8px 0; }
+.chart-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.chart-label { color: #52606d; }
+.chart-value { font-variant-numeric: tabular-nums; }
+.chart-canvas { width: 100%; height: 46px; display: block; background: #fafbfc; border-radius: 6px; }
+.mode-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #eef1f4; margin: 6px 0; }
+.mode-seg { height: 100%; }
+.mode-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: #3e4c59; }
+.mode-item { display: inline-flex; align-items: center; gap: 4px; }
+.mode-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
