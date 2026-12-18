@@ -11,7 +11,8 @@ interface ToolDef {
 const TOOLS: ToolDef[] = [
   { id: 'select', label: 'Inspect', icon: '🔍', key: '1' },
   { id: 'road', label: 'Road', icon: '🛣️', key: '2' },
-  { id: 'bulldoze', label: 'Bulldoze', icon: '🚜', key: '3' },
+  { id: 'signal', label: 'Lights', icon: '🚦', key: '3' },
+  { id: 'bulldoze', label: 'Bulldoze', icon: '🚜', key: '4' },
 ];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {

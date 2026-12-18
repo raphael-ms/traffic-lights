@@ -58,6 +58,10 @@ export class Junctions {
     this.get(tile).signal = signal;
   }
 
+  entries(): IterableIterator<[number, JunctionState]> {
+    return this.states.entries();
+  }
+
   forget(tile: number): void {
     this.states.delete(tile);
   }

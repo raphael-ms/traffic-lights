@@ -2,9 +2,11 @@ import { Emitter } from './events';
 import { BuildingStore } from './buildings';
 import { Grid, Tile } from './grid';
 import { Rng } from './rng';
+import { TrafficSignal } from './signal';
 
 export const COSTS = {
   road: 10,
+  signal: 150,
 } as const;
 
 export const REFUND_RATE = 0.5;
@@ -12,6 +14,7 @@ export const REFUND_RATE = 0.5;
 export type WorldEvents = {
   roadsChanged: void;
   buildingsChanged: void;
+  signalsChanged: void;
   moneyChanged: number;
   message: { text: string; kind: 'info' | 'warn' | 'good' };
 };
@@ -23,6 +26,7 @@ export class World {
   readonly buildings: BuildingStore;
   readonly seed: number;
   readonly rng: Rng;
+  readonly signals = new Map<number, TrafficSignal>();
   money: number;
 
   constructor(size: number, startArea: number, money = 2000, seed = 12345) {
@@ -34,7 +38,49 @@ export class World {
     this.rng = new Rng(seed);
   }
 
+  isJunction(x: number, z: number): boolean {
+    return this.grid.isRoad(x, z) && this.grid.roadNeighborCount(x, z) >= 3;
+  }
+
+  canPlaceSignal(x: number, z: number): boolean {
+    return this.isJunction(x, z) && !this.signals.has(this.grid.idx(x, z));
+  }
+
+  placeSignal(x: number, z: number): boolean {
+    if (!this.canPlaceSignal(x, z)) {
+      this.events.emit('message', { text: 'Traffic lights go on junctions (3+ roads)', kind: 'warn' });
+      return false;
+    }
+    if (!this.spend(COSTS.signal)) {
+      this.events.emit('message', { text: `Not enough money ($${COSTS.signal} needed)`, kind: 'warn' });
+      return false;
+    }
+    this.signals.set(this.grid.idx(x, z), new TrafficSignal());
+    this.events.emit('signalsChanged', undefined);
+    return true;
+  }
+
+  removeSignal(x: number, z: number): boolean {
+    if (!this.signals.delete(this.grid.idx(x, z))) return false;
+    this.earn(Math.floor(COSTS.signal * REFUND_RATE));
+    this.events.emit('signalsChanged', undefined);
+    return true;
+  }
+
+  /** Drop signals whose tile is no longer a junction. */
+  private pruneSignals(): void {
+    let changed = false;
+    for (const idx of [...this.signals.keys()]) {
+      if (!this.isJunction(this.grid.xOf(idx), this.grid.zOf(idx))) {
+        this.signals.delete(idx);
+        changed = true;
+      }
+    }
+    if (changed) this.events.emit('signalsChanged', undefined);
+  }
+
   private afterRoadChange(): void {
+    this.pruneSignals();
     this.buildings.updateAllAccess();
     this.events.emit('roadsChanged', undefined);
     this.events.emit('buildingsChanged', undefined);

@@ -25,6 +25,8 @@ export class Game {
     world.events.on('roadsChanged', () => {
       this.traffic.validatePaths();
     });
+    world.events.on('signalsChanged', () => this.syncSignals());
+    this.syncSignals();
   }
 
   update(realDt: number): void {
@@ -38,7 +40,15 @@ export class Game {
     if (steps >= 40) this.acc = 0;
   }
 
+  /** Attach world signals to junction controllers. */
+  private syncSignals(): void {
+    const j = this.traffic.junctions;
+    for (const [tile, st] of j.entries()) if (st.signal && !this.world.signals.has(tile)) j.setSignal(tile, null);
+    for (const [tile, sig] of this.world.signals) j.setSignal(tile, sig);
+  }
+
   private tick(dt: number): void {
+    for (const s of this.world.signals.values()) s.update(dt);
     this.city.update(dt);
     this.trips.update(dt);
     this.traffic.step(dt);
