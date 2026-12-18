@@ -1,19 +1,22 @@
 import { Game } from '../game/game';
 import { ToolController, ToolId } from '../game/tools';
 import { el } from './dom';
+import { STAGES, Unlock } from '../game/progression';
 
 interface ToolDef {
   id: ToolId;
   label: string;
   icon: string;
   key: string;
+  unlock?: Unlock;
 }
 
 const TOOLS: ToolDef[] = [
   { id: 'select', label: 'Inspect', icon: '🔍', key: '1' },
   { id: 'road', label: 'Road', icon: '🛣️', key: '2' },
   { id: 'signal', label: 'Lights', icon: '🚦', key: '3' },
-  { id: 'bulldoze', label: 'Bulldoze', icon: '🚜', key: '4' },
+  { id: 'bus', label: 'Bus stop', icon: '🚏', key: '4', unlock: 'bus' },
+  { id: 'bulldoze', label: 'Bulldoze', icon: '🚜', key: '0' },
 ];
 
 const SPEEDS = [
@@ -68,7 +71,7 @@ export class Hud {
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement) return;
       const t = TOOLS.find((d) => d.key === e.key);
-      if (t) this.selectTool(t.id);
+      if (t && this.isUnlocked(t)) this.selectTool(t.id);
       if (e.key === 'Escape') this.tools.cancel();
       if (e.key === ' ') {
         e.preventDefault();
@@ -77,6 +80,8 @@ export class Hud {
     });
 
     game.world.events.on('message', (m) => this.toast(m.text, m.kind));
+    game.progression.events.on('stageChanged', () => this.refreshLocks());
+    this.refreshLocks();
     this.selectTool(tools.tool);
     this.setSpeed(1);
     this.update();
@@ -94,6 +99,22 @@ export class Hud {
     if (speed > 0) this.lastSpeed = speed;
     this.game.speed = speed;
     SPEEDS.forEach((s, i) => this.speedButtons[i].classList.toggle('active', s.speed === speed));
+  }
+
+  private isUnlocked(t: ToolDef): boolean {
+    return !t.unlock || this.game.progression.unlocked.has(t.unlock);
+  }
+
+  private refreshLocks(): void {
+    for (const t of TOOLS) {
+      const b = this.buttons.get(t.id)!;
+      const ok = this.isUnlocked(t);
+      b.disabled = !ok;
+      if (!ok) {
+        const stage = STAGES.find((s) => s.unlocks.includes(t.unlock!));
+        b.title = `${t.label}: unlocks at ${stage?.name ?? 'a later stage'}`;
+      } else b.title = `${t.label} (${t.key})`;
+    }
   }
 
   selectTool(id: ToolId): void {

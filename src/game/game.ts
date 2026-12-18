@@ -3,6 +3,7 @@ import { TrafficSim } from '../sim/traffic';
 import { TripManager } from '../sim/trips';
 import { World } from '../sim/world';
 import { Progression } from './progression';
+import { BUS_UPKEEP, TransitSystem } from '../sim/transit';
 
 const STEP = 1 / 30;
 
@@ -12,6 +13,7 @@ export class Game {
   readonly trips: TripManager;
   readonly city: City;
   readonly progression: Progression;
+  readonly transit: TransitSystem;
   /** Simulation speed multiplier; 0 = paused. */
   speed = 1;
   private acc = 0;
@@ -19,12 +21,16 @@ export class Game {
 
   constructor(readonly world: World) {
     this.traffic = new TrafficSim(world.grid, {
-      onArrive: (v) => this.trips.onArrive(v),
-      onGiveUp: () => this.trips.onGiveUp(),
+      onArrive: (v) => (v.kind === 'bus' ? this.transit.onBusEnd(v, true) : this.trips.onArrive(v)),
+      onGiveUp: (v) => (v.kind === 'bus' ? this.transit.onBusEnd(v, false) : this.trips.onGiveUp()),
+      onStop: (v) => this.transit.onStop(v),
     });
     this.trips = new TripManager(world, this.traffic);
     this.city = new City(world);
     this.progression = new Progression(world, this.city, this.trips.stats);
+    this.transit = new TransitSystem(world, this.traffic, this.trips);
+    this.transit.enabled = () => this.progression.unlocked.has('bus');
+    this.progression.extraUpkeep = () => this.transit.busCount * BUS_UPKEEP;
     world.events.on('roadsChanged', () => {
       this.traffic.validatePaths();
     });
@@ -55,6 +61,7 @@ export class Game {
     this.progression.update(dt);
     this.city.update(dt);
     this.trips.update(dt);
+    this.transit.update(dt);
     this.traffic.step(dt);
     this.densityTimer += dt;
     if (this.densityTimer >= 1) {
