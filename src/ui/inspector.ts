@@ -1,5 +1,7 @@
 import { Game } from '../game/game';
 import { capacityOf } from '../sim/buildings';
+import { Dir } from '../sim/grid';
+import { greenWave } from '../sim/greenwave';
 import { Axis } from '../sim/signal';
 import { COSTS, STOP_LABEL } from '../sim/world';
 import { TAXIS_PER_STAND } from '../sim/hail';
@@ -164,6 +166,7 @@ export class Inspector {
       wrap.append(top, input);
       this.body.append(wrap);
     }
+    if (sig.mode === 'fixed') this.buildGreenWave(t.x, t.z);
     const rm = el('button', 'btn danger', `Remove lights (+$${Math.floor(COSTS.signal / 2)})`);
     rm.addEventListener('click', () => w.removeSignal(t.x, t.z));
     this.body.append(rm);
@@ -176,6 +179,37 @@ export class Inspector {
         cycle.textContent = sig.mode === 'adaptive' ? `≤ ${sig.cycle}s · demand ↕${sig.demand[0]} ↔${sig.demand[1]}` : `${sig.cycle}s`;
       },
     ];
+  }
+
+  /** Buttons that time the lights downstream as a green wave in one direction. */
+  private buildGreenWave(x: number, z: number): void {
+    const w = this.game.world;
+    const head = el('div', 'slider-top');
+    head.append(el('span', '', '🌊 Green wave'));
+    this.body.append(head);
+    const row = el('div', 'seg');
+    const arrows: [Dir, string, string][] = [
+      [0, '↑', 'north'],
+      [1, '→', 'east'],
+      [2, '↓', 'south'],
+      [3, '←', 'west'],
+    ];
+    for (const [dir, arrow, name] of arrows) {
+      const b = el('button', 'seg-btn', arrow);
+      b.title = `Time the lights to the ${name} so cars leaving here on green keep getting green`;
+      b.addEventListener('click', () => {
+        const r = greenWave(w, x, z, dir);
+        let text =
+          r.coordinated === 0
+            ? `No fixed-time lights to the ${name} on this road`
+            : `Green wave ${arrow}: ${r.coordinated} light${r.coordinated === 1 ? '' : 's'} retimed`;
+        if (r.skippedAdaptive > 0) text += ` (${r.skippedAdaptive} adaptive skipped)`;
+        w.events.emit('message', { text, kind: r.coordinated === 0 ? 'warn' : 'good' });
+      });
+      row.append(b);
+    }
+    this.body.append(row);
+    this.body.append(el('p', 'hint', 'Copies these green times to the lights further along the road and staggers them, so a platoon of cars meets green after green.'));
   }
 
   private buildStop(): void {

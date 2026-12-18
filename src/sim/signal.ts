@@ -29,7 +29,7 @@ const PHASES: { axis: Axis; light: Light }[] = [
 export class TrafficSignal implements SignalControl {
   /** Green duration per axis, seconds (the maximum in adaptive mode). */
   green: [number, number] = [8, 8];
-  /** Phase offset in seconds, for coordinating neighbouring signals. */
+  /** Where in its cycle the signal started, seconds (saves store the current position here). */
   offset = 0;
   mode: SignalMode = 'fixed';
   /** Vehicles approaching per axis, set by the simulation each tick. */
@@ -41,7 +41,7 @@ export class TrafficSignal implements SignalControl {
     if (green) this.green = [...green];
     this.offset = offset;
     this.mode = mode;
-    if (offset > 0) this.update(offset % this.cycle);
+    if (offset > 0) this.setPosition(offset);
   }
 
   get cycle(): number {
@@ -82,6 +82,31 @@ export class TrafficSignal implements SignalControl {
 
   allows(inDir: Dir): boolean {
     return this.lightFor((inDir % 2) as Axis) === 'green';
+  }
+
+  /** Seconds since the current cycle started (axis 0 green begins at 0). */
+  get position(): number {
+    let t = this.elapsed;
+    for (let p = 0; p < this.phase; p++) t += this.duration(p);
+    return t;
+  }
+
+  /** Jump to a point in the cycle, wrapping values outside [0, cycle). */
+  setPosition(t: number): void {
+    const c = this.cycle;
+    this.phase = 0;
+    this.elapsed = 0;
+    let rest = ((t % c) + c) % c;
+    while (rest >= this.duration(this.phase)) {
+      rest -= this.duration(this.phase);
+      this.phase = (this.phase + 1) % PHASES.length;
+    }
+    this.elapsed = rest;
+  }
+
+  /** Cycle time at which the given axis turns green. */
+  greenStart(axis: Axis): number {
+    return axis === 0 ? 0 : this.green[0] + YELLOW_TIME + ALL_RED_TIME;
   }
 
   setGreen(axis: Axis, seconds: number): void {
