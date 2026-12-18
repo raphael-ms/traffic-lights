@@ -1,5 +1,7 @@
 import { Emitter } from './events';
+import { BuildingStore } from './buildings';
 import { Grid, Tile } from './grid';
+import { Rng } from './rng';
 
 export const COSTS = {
   road: 10,
@@ -9,6 +11,7 @@ export const REFUND_RATE = 0.5;
 
 export type WorldEvents = {
   roadsChanged: void;
+  buildingsChanged: void;
   moneyChanged: number;
   message: { text: string; kind: 'info' | 'warn' | 'good' };
 };
@@ -17,12 +20,24 @@ export type WorldEvents = {
 export class World {
   readonly grid: Grid;
   readonly events = new Emitter<WorldEvents>();
+  readonly buildings: BuildingStore;
+  readonly seed: number;
+  readonly rng: Rng;
   money: number;
 
-  constructor(size: number, startArea: number, money = 2000) {
+  constructor(size: number, startArea: number, money = 2000, seed = 12345) {
     this.grid = new Grid(size, size);
     this.grid.unlockCentered(startArea);
+    this.buildings = new BuildingStore(this.grid);
     this.money = money;
+    this.seed = seed;
+    this.rng = new Rng(seed);
+  }
+
+  private afterRoadChange(): void {
+    this.buildings.updateAllAccess();
+    this.events.emit('roadsChanged', undefined);
+    this.events.emit('buildingsChanged', undefined);
   }
 
   canAfford(cost: number): boolean {
@@ -55,7 +70,7 @@ export class World {
       return 0;
     }
     for (const t of todo) this.grid.set(t.x, t.z, Tile.Road);
-    this.events.emit('roadsChanged', undefined);
+    this.afterRoadChange();
     return todo.length;
   }
 
@@ -69,7 +84,7 @@ export class World {
     }
     if (n > 0) {
       this.earn(Math.floor(n * COSTS.road * REFUND_RATE));
-      this.events.emit('roadsChanged', undefined);
+      this.afterRoadChange();
     }
     return n;
   }

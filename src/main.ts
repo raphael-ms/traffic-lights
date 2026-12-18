@@ -9,6 +9,9 @@ import { World } from './sim/world';
 import { ToolController } from './game/tools';
 import { Hud } from './ui/hud';
 import { TileXZ } from './game/paths';
+import { BuildingView } from './render/buildings';
+import { City } from './sim/city';
+import { seedVillage } from './sim/scenario';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -25,6 +28,16 @@ view.scene.add(ground.group);
 const roads = new RoadView(grid);
 view.scene.add(roads.group);
 world.events.on('roadsChanged', () => roads.rebuild());
+const buildingView = new BuildingView(world);
+view.scene.add(buildingView.group);
+world.events.on('buildingsChanged', () => buildingView.rebuild());
+seedVillage(world);
+
+const city = new City(world);
+view.onFrame((dt) => {
+  city.update(dt);
+  buildingView.updateWarnings(dt);
+});
 
 const controls = createCameraControls(view.camera, view.renderer.domElement);
 view.camera.position.set(11, 14, 11);
@@ -89,5 +102,5 @@ canvas.addEventListener('contextmenu', (e) => {
 view.start();
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __game: unknown }).__game = { world, view, tools };
+  (window as unknown as { __game: unknown }).__game = { world, view, tools, city };
 }
