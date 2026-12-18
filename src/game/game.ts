@@ -56,6 +56,7 @@ export class Game {
       this.traffic.validatePaths();
     });
     world.events.on('signalsChanged', () => this.syncSignals());
+    world.events.on('roundaboutsChanged', () => this.syncSignals());
     this.syncSignals();
   }
 
@@ -75,6 +76,8 @@ export class Game {
     const j = this.traffic.junctions;
     for (const [tile, st] of j.entries()) if (st.signal && !this.world.signals.has(tile)) j.setSignal(tile, null);
     for (const [tile, sig] of this.world.signals) j.setSignal(tile, sig);
+    for (const [tile, st] of j.entries()) if (st.roundabout && !this.world.roundabouts.has(tile)) j.setRoundabout(tile, false);
+    for (const tile of this.world.roundabouts) j.setRoundabout(tile, true);
   }
 
   private tick(dt: number): void {

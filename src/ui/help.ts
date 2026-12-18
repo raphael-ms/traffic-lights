@@ -15,6 +15,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['1', 'Inspect'],
       ['2', 'Road (drag)'],
       ['3', 'Traffic lights'],
+      ['7', 'Roundabout (from Town)'],
       ['4 / 5 / 6', 'Bus stop / Taxi stand / Ride-hail zone'],
       ['0', 'Bulldoze (click a stop or lights to remove only that)'],
       ['Right-click / Esc', 'Cancel drag'],

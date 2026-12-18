@@ -25,6 +25,7 @@ export class Inspector {
     game.world.events.on('signalsChanged', () => this.rebuild());
     game.world.events.on('roadsChanged', () => this.rebuild());
     game.world.events.on('stopsChanged', () => this.rebuild());
+    game.world.events.on('roundaboutsChanged', () => this.rebuild());
   }
 
   select(tile: { x: number; z: number } | null): void {
@@ -54,13 +55,15 @@ export class Inspector {
     const b = w.buildings.at(t.x, t.z);
     const sig = w.signals.get(idx);
     const stop = w.stops.get(idx);
-    const key = `${t.x},${t.z}:${b ? b.id + ':' + b.level + ':' + b.facing : ''}:${sig ? 's' : ''}:${stop ?? ''}:${w.grid.get(t.x, t.z)}:${w.isJunction(t.x, t.z)}`;
+    const ring = w.roundabouts.has(idx);
+    const key = `${t.x},${t.z}:${b ? b.id + ':' + b.level + ':' + b.facing : ''}:${sig ? 's' : ''}:${stop ?? ''}:${ring}:${w.grid.get(t.x, t.z)}:${w.isJunction(t.x, t.z)}`;
     if (key !== this.builtFor) {
       this.builtFor = key;
       this.body.replaceChildren();
       if (b) this.buildBuilding();
       else if (sig) this.buildSignal();
       else if (stop) this.buildStop();
+      else if (ring) this.buildRoundabout();
       else if (w.isJunction(t.x, t.z)) this.buildJunction();
       else if (w.grid.isRoad(t.x, t.z)) this.buildRoad();
       else this.buildEmpty();
@@ -188,6 +191,20 @@ export class Inspector {
     const rm = el('button', 'btn danger', `Remove (+$${Math.floor(COSTS[kind] / 2)})`);
     rm.addEventListener('click', () => w.removeStop(t.x, t.z));
     this.body.append(rm);
+  }
+
+  private buildRoundabout(): void {
+    const w = this.game.world;
+    const t = this.tile!;
+    const idx = w.grid.idx(t.x, t.z);
+    this.title.textContent = '⭕ Roundabout';
+    this.game.tutorialFlags.add('inspectedJunction');
+    this.body.append(el('p', 'hint', 'Cars yield to traffic already circulating. Movements that do not cross can go together, so right turns flow freely.'));
+    const queue = this.row('Waiting', '');
+    const rm = el('button', 'btn danger', `Remove roundabout (+$${Math.floor(COSTS.roundabout / 2)})`);
+    rm.addEventListener('click', () => w.removeRoundabout(t.x, t.z));
+    this.body.append(rm);
+    this.live = [() => (queue.textContent = `${this.waitingAt(idx)} vehicles`)];
   }
 
   private buildJunction(): void {

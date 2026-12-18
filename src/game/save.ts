@@ -18,6 +18,7 @@ export interface SaveData {
   buildings: [BuildingKind, number, number, number, number][];
   signals: [number, number, number, number][];
   stops: [number, StopKind][];
+  roundabouts?: number[];
   stage: number;
   flow: number;
   savedAt: number;
@@ -43,6 +44,7 @@ export function serialize(game: Game): SaveData {
     buildings: w.buildings.list.map((b) => [b.kind, b.x, b.z, b.level, b.variant]),
     signals: [...w.signals].map(([idx, s]) => [idx, s.green[0], s.green[1], s.offset]),
     stops: [...w.stops],
+    roundabouts: [...w.roundabouts],
     stage: game.progression.stageIndex,
     flow: game.trips.stats.flow,
     savedAt: Date.now(),
@@ -66,6 +68,7 @@ export function restore(game: Game, d: SaveData): boolean {
   w.buildings.updateAllAccess();
   for (const [idx, g0, g1, offset] of d.signals) w.signals.set(idx, new TrafficSignal([g0, g1], offset));
   for (const [idx, kind] of d.stops) w.stops.set(idx, kind);
+  for (const idx of d.roundabouts ?? []) w.roundabouts.add(idx);
   w.money = d.money;
   w.rng.state = d.rng;
   game.trips.stats.flow = d.flow;
@@ -74,6 +77,7 @@ export function restore(game: Game, d: SaveData): boolean {
   w.events.emit('buildingsChanged', undefined);
   w.events.emit('signalsChanged', undefined);
   w.events.emit('stopsChanged', undefined);
+  w.events.emit('roundaboutsChanged', undefined);
   w.events.emit('moneyChanged', w.money);
   return true;
 }

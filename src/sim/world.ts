@@ -10,6 +10,7 @@ export const COSTS = {
   bus: 120,
   taxi: 200,
   rideshare: 250,
+  roundabout: 300,
 } as const;
 
 export const REFUND_RATE = 0.5;
@@ -24,6 +25,7 @@ export type WorldEvents = {
   signalsChanged: void;
   areaChanged: void;
   stopsChanged: void;
+  roundaboutsChanged: void;
   moneyChanged: number;
   message: { text: string; kind: 'info' | 'warn' | 'good' };
 };
@@ -38,6 +40,7 @@ export class World {
   readonly signals = new Map<number, TrafficSignal>();
   /** Transit stops on road tiles, in placement order. */
   readonly stops = new Map<number, StopKind>();
+  readonly roundabouts = new Set<number>();
   money: number;
 
   constructor(size: number, startArea: number, money = 2000, seed = 12345) {
@@ -54,7 +57,36 @@ export class World {
   }
 
   canPlaceSignal(x: number, z: number): boolean {
-    return this.isJunction(x, z) && !this.signals.has(this.grid.idx(x, z));
+    const i = this.grid.idx(x, z);
+    return this.isJunction(x, z) && !this.signals.has(i) && !this.roundabouts.has(i);
+  }
+
+  canPlaceRoundabout(x: number, z: number): boolean {
+    return this.isJunction(x, z) && !this.roundabouts.has(this.grid.idx(x, z));
+  }
+
+  /** Turn a junction into a roundabout, replacing (and refunding) any lights. */
+  placeRoundabout(x: number, z: number): boolean {
+    if (!this.canPlaceRoundabout(x, z)) {
+      this.events.emit('message', { text: 'Roundabouts go on junctions (3+ roads)', kind: 'warn' });
+      return false;
+    }
+    if (!this.spend(COSTS.roundabout)) {
+      this.events.emit('message', { text: `Not enough money ($${COSTS.roundabout} needed)`, kind: 'warn' });
+      return false;
+    }
+    const i = this.grid.idx(x, z);
+    if (this.signals.has(i)) this.removeSignal(x, z);
+    this.roundabouts.add(i);
+    this.events.emit('roundaboutsChanged', undefined);
+    return true;
+  }
+
+  removeRoundabout(x: number, z: number): boolean {
+    if (!this.roundabouts.delete(this.grid.idx(x, z))) return false;
+    this.earn(Math.floor(COSTS.roundabout * REFUND_RATE));
+    this.events.emit('roundaboutsChanged', undefined);
+    return true;
   }
 
   placeSignal(x: number, z: number): boolean {
@@ -131,6 +163,14 @@ export class World {
       }
     }
     if (changed) this.events.emit('signalsChanged', undefined);
+    let ringChanged = false;
+    for (const idx of [...this.roundabouts]) {
+      if (!this.isJunction(this.grid.xOf(idx), this.grid.zOf(idx))) {
+        this.roundabouts.delete(idx);
+        ringChanged = true;
+      }
+    }
+    if (ringChanged) this.events.emit('roundaboutsChanged', undefined);
   }
 
   private afterRoadChange(): void {
