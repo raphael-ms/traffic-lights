@@ -28,6 +28,7 @@ import { seedVillage } from './sim/scenario';
 import { restore, serialize, storage } from './game/save';
 import { Sound } from './ui/sound';
 import { HappeningView } from './render/happening';
+import { SceneryView } from './render/scenery';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -60,6 +61,10 @@ world.events.on('stopsChanged', () => stopView.rebuild());
 world.events.on('roadsChanged', () => stopView.rebuild());
 const saved = storage.load();
 if (!(saved && restore(game, saved))) seedVillage(world);
+const scenery = new SceneryView(world);
+view.scene.add(scenery.group);
+world.events.on('roadsChanged', () => scenery.rebuild());
+world.events.on('buildingsChanged', () => scenery.rebuild());
 const roundaboutView = new RoundaboutView(world);
 view.scene.add(roundaboutView.group);
 world.events.on('roundaboutsChanged', () => roundaboutView.rebuild());
