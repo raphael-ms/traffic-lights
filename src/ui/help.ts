@@ -26,6 +26,7 @@ const SECTIONS: [string, [string, string][]][] = [
     [
       ['Space', 'Pause / resume'],
       ['T', 'Traffic heatmap'],
+      ['R', 'City report (charts and trip modes)'],
       ['?', 'This help'],
     ],
   ],

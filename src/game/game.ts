@@ -7,6 +7,7 @@ import { BUS_UPKEEP, TransitSystem } from '../sim/transit';
 import { HailSystem, TAXI_UPKEEP } from '../sim/hail';
 import { detectJams, Jam } from '../sim/jams';
 import { DayClock } from '../sim/clock';
+import { History } from './history';
 
 const STEP = 1 / 30;
 
@@ -19,6 +20,7 @@ export class Game {
   readonly transit: TransitSystem;
   readonly hail: HailSystem;
   readonly clock = new DayClock();
+  readonly history: History = new History(this);
   /** Simulation speed multiplier; 0 = paused. */
   speed = 1;
   private acc = 0;
@@ -106,6 +108,7 @@ export class Game {
 
   private tick(dt: number): void {
     this.clock.update(dt);
+    this.history.update(dt);
     this.trips.timeScale = this.clock.demand;
     this.demandTimer += dt;
     if (this.demandTimer >= 0.25) {

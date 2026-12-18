@@ -23,6 +23,7 @@ import { Tutorial } from './game/tutorial';
 import { TutorialPanel } from './ui/tutorialPanel';
 import { HelpOverlay } from './ui/help';
 import { DayNightLighting } from './render/daynight';
+import { ReportPanel } from './ui/report';
 import { seedVillage } from './sim/scenario';
 import { restore, serialize, storage } from './game/save';
 
@@ -73,6 +74,9 @@ const help = new HelpOverlay();
 hud.root.append(tutorialPanel.root);
 document.body.append(help.root);
 hud.onHelp = () => help.toggle();
+const report = new ReportPanel(game.history);
+hud.root.append(report.root);
+hud.onReport = () => report.toggle();
 hud.onToggleHeatmap = () => {
   heatmap.setVisible(!heatmap.visible);
   hud.setHeatmap(heatmap.visible);
@@ -123,6 +127,7 @@ view.onFrame((dt) => {
     inspector.refresh();
     goals.update();
     tutorialPanel.update();
+    report.update();
   }
   buildingView.updateWarnings(dt);
 });
