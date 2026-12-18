@@ -44,7 +44,7 @@ export function serialize(game: Game): SaveData {
     rng: w.rng.state,
     roads,
     buildings: w.buildings.list.map((b) => [b.kind, b.x, b.z, b.level, b.variant]),
-    signals: [...w.signals].map(([idx, s]) => [idx, s.green[0], s.green[1], s.offset, s.mode]),
+    signals: [...w.signals].map(([idx, s]) => [idx, s.green[0], s.green[1], Math.round(s.position * 100) / 100, s.mode]),
     stops: [...w.stops],
     roundabouts: [...w.roundabouts],
     avenues: [...w.avenues],
