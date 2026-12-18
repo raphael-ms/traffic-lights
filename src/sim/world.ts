@@ -1,6 +1,6 @@
 import { Emitter } from './events';
 import { BuildingStore } from './buildings';
-import { Grid, Tile } from './grid';
+import { Dir, Grid, Tile } from './grid';
 import { Rng } from './rng';
 import { TrafficSignal } from './signal';
 
@@ -8,6 +8,8 @@ export const COSTS = {
   road: 10,
   /** Extra cost to upgrade one road tile to an avenue. */
   avenue: 30,
+  /** Signs and markings to make one road tile one-way. */
+  oneway: 20,
   signal: 150,
   bus: 120,
   taxi: 200,
@@ -177,7 +179,78 @@ export class World {
     if (ringChanged) this.events.emit('roundaboutsChanged', undefined);
   }
 
+  /** Whether a tile can be made one-way: a plain two-lane straight. */
+  canOneWay(x: number, z: number): boolean {
+    if (!this.grid.isRoad(x, z) || this.avenues.has(this.grid.idx(x, z))) return false;
+    const mask = this.grid.roadMask(x, z);
+    return mask === 0b0101 || mask === 0b1010;
+  }
+
+  /**
+   * Apply a one-way drag. Each tile points the way the drag moves through it.
+   * A drag along tiles that already all point that way turns them back into
+   * two-way roads. A single click cycles: two-way, one way, the other way, two-way.
+   * Returns the number of tiles changed.
+   */
+  applyOneWay(tiles: { x: number; z: number }[]): number {
+    const g = this.grid;
+    const ok = tiles.filter((t) => this.canOneWay(t.x, t.z));
+    if (ok.length === 0) {
+      this.events.emit('message', { text: 'One-way streets go on straight two-lane roads', kind: 'warn' });
+      return 0;
+    }
+    const plan = new Map<number, Dir | null>();
+    if (tiles.length === 1) {
+      const t = tiles[0];
+      const idx = g.idx(t.x, t.z);
+      const cur = g.oneWay.get(idx);
+      const first: Dir = g.roadMask(t.x, t.z) === 0b0101 ? 2 : 1; // south or east
+      plan.set(idx, cur === undefined ? first : cur === first ? (((first + 2) % 4) as Dir) : null);
+    } else {
+      const dirOf = (i: number): Dir => {
+        const a = i + 1 < tiles.length ? tiles[i] : tiles[i - 1];
+        const b = i + 1 < tiles.length ? tiles[i + 1] : tiles[i];
+        if (b.x > a.x) return 1;
+        if (b.x < a.x) return 3;
+        return b.z > a.z ? 2 : 0;
+      };
+      const wanted: [number, Dir][] = [];
+      tiles.forEach((t, i) => {
+        if (!this.canOneWay(t.x, t.z)) return;
+        const d = dirOf(i);
+        const along = g.roadMask(t.x, t.z) === 0b0101 ? d % 2 === 0 : d % 2 === 1;
+        if (along) wanted.push([g.idx(t.x, t.z), d]);
+      });
+      const allSet = wanted.length > 0 && wanted.every(([idx, d]) => g.oneWay.get(idx) === d);
+      for (const [idx, d] of wanted) plan.set(idx, allSet ? null : d);
+    }
+    const cost = [...plan].filter(([idx, d]) => d !== null && !g.oneWay.has(idx)).length * COSTS.oneway;
+    if (cost > 0 && !this.spend(cost)) {
+      this.events.emit('message', { text: `Not enough money ($${cost} needed)`, kind: 'warn' });
+      return 0;
+    }
+    let n = 0;
+    for (const [idx, d] of plan) {
+      if (d === null) {
+        if (g.oneWay.delete(idx)) n++;
+      } else if (g.oneWay.get(idx) !== d) {
+        g.oneWay.set(idx, d);
+        n++;
+      }
+    }
+    if (n > 0) this.events.emit('roadsChanged', undefined);
+    return n;
+  }
+
+  /** Drop one-way markings from tiles that are no longer plain straights. */
+  private pruneOneWays(): void {
+    for (const idx of [...this.grid.oneWay.keys()]) {
+      if (!this.canOneWay(this.grid.xOf(idx), this.grid.zOf(idx))) this.grid.oneWay.delete(idx);
+    }
+  }
+
   private afterRoadChange(): void {
+    this.pruneOneWays();
     this.pruneSignals();
     this.pruneStops();
     this.buildings.updateAllAccess();

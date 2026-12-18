@@ -16,6 +16,7 @@ const TOOLS: ToolDef[] = [
   { id: 'select', label: 'Inspect', icon: '🔍', key: '1' },
   { id: 'road', label: 'Road', icon: '🛣️', key: '2' },
   { id: 'avenue', label: 'Avenue', icon: '🛤️', key: '8', unlock: 'avenue' },
+  { id: 'oneway', label: 'One-way', icon: '⬆️', key: '9', unlock: 'oneway' },
   { id: 'signal', label: 'Lights', icon: '🚦', key: '3' },
   { id: 'roundabout', label: 'Roundabout', icon: '⭕', key: '7', unlock: 'roundabout' },
   { id: 'bus', label: 'Bus stop', icon: '🚏', key: '4', unlock: 'bus' },

@@ -28,6 +28,7 @@ If the city keeps moving, it grows from a village into a megacity.
 | 1 | Inspect | Click a tile, signal or stop to see details |
 | 2 | Road | Drag to build a two-way street |
 | 8 | Avenue | Two lanes each way; cars choose lanes ahead of turns (City) |
+| 9 | One-way | Drag along a straight road to set its direction; click to cycle (Town) |
 | 3 | Lights | Fixed or adaptive (City) timing |
 | 7 | Roundabout | Yield-on-entry ring (Town) |
 | 4 | Bus stop | Stops link up into bus lines, and riders can transfer between lines (Town) |
@@ -36,7 +37,9 @@ If the city keeps moving, it grows from a village into a megacity.
 | 0 | Bulldoze | Remove roads and fixtures for a partial refund |
 
 Other keys: **Space** pauses, **T** toggles the traffic heatmap, **R** opens
-the city report, **?** shows help. Your game saves to the browser
+the city report (charts and achievements), **M** mutes, **?** shows help.
+In the signal inspector, the 🌊 buttons set up a green wave along the road.
+From Town on, concerts, games and sales send crowds to one venue, so be ready. Your game saves to the browser
 automatically.
 
 ## Development

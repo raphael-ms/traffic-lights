@@ -2,7 +2,7 @@ import { COSTS, StopKind, World } from '../sim/world';
 import { Tile } from '../sim/grid';
 import { lPath, TileXZ } from './paths';
 
-export type ToolId = 'select' | 'road' | 'avenue' | 'signal' | 'roundabout' | StopKind | 'bulldoze';
+export type ToolId = 'select' | 'road' | 'avenue' | 'oneway' | 'signal' | 'roundabout' | StopKind | 'bulldoze';
 
 const STOP_TOOLS: readonly ToolId[] = ['bus', 'taxi', 'rideshare'];
 
@@ -66,6 +66,12 @@ export class ToolController {
       const { cost } = this.world.avenuePlan(tiles);
       return { tiles, valid, label: cost > 0 ? `$${cost}` : '' };
     }
+    if (this.tool === 'oneway') {
+      const valid = (t: TileXZ) => this.world.canOneWay(t.x, t.z);
+      const fresh = tiles.filter((t) => valid(t) && !this.world.grid.oneWay.has(this.world.grid.idx(t.x, t.z))).length;
+      const label = tiles.length === 1 ? (valid(tiles[0]) ? 'Click to cycle direction' : '') : fresh > 0 ? `$${fresh * COSTS.oneway}` : '';
+      return { tiles, valid, label };
+    }
     if (this.tool === 'road') {
       const valid = (t: TileXZ) => this.world.canBuildRoad(t.x, t.z) || this.world.grid.isRoad(t.x, t.z);
       const newTiles = tiles.filter((t) => this.world.canBuildRoad(t.x, t.z)).length;
@@ -88,6 +94,7 @@ export class ToolController {
     const tiles = lPath(this.dragStart, this.dragEnd);
     if (this.tool === 'road') this.world.buildRoads(tiles);
     else if (this.tool === 'avenue') this.world.buildAvenues(tiles);
+    else if (this.tool === 'oneway') this.world.applyOneWay(tiles);
     else if (this.tool === 'signal') this.world.placeSignal(this.dragEnd.x, this.dragEnd.z);
     else if (this.tool === 'roundabout') this.world.placeRoundabout(this.dragEnd.x, this.dragEnd.z);
     else if (STOP_TOOLS.includes(this.tool)) this.world.placeStop(this.dragEnd.x, this.dragEnd.z, this.tool as StopKind);

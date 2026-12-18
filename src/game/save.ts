@@ -1,5 +1,5 @@
 import { BuildingKind } from '../sim/buildings';
-import { Tile } from '../sim/grid';
+import { Dir, Tile } from '../sim/grid';
 import { SignalMode, TrafficSignal } from '../sim/signal';
 import { StopKind } from '../sim/world';
 import { Game } from './game';
@@ -25,6 +25,7 @@ export interface SaveData {
   savedAt: number;
   clock?: number;
   achievements?: string[];
+  oneWays?: [number, number][];
 }
 
 export function serialize(game: Game): SaveData {
@@ -54,6 +55,7 @@ export function serialize(game: Game): SaveData {
     savedAt: Date.now(),
     clock: game.clock.elapsed,
     achievements: [...game.achievements.earned],
+    oneWays: [...w.grid.oneWay],
   };
 }
 
@@ -76,6 +78,7 @@ export function restore(game: Game, d: SaveData): boolean {
   for (const [idx, kind] of d.stops) w.stops.set(idx, kind);
   for (const idx of d.roundabouts ?? []) w.roundabouts.add(idx);
   for (const idx of d.avenues ?? []) w.avenues.add(idx);
+  for (const [idx, dir] of d.oneWays ?? []) if (dir >= 0 && dir < 4) w.grid.oneWay.set(idx, dir as Dir);
   w.money = d.money;
   w.rng.state = d.rng;
   game.trips.stats.flow = d.flow;

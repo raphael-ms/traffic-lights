@@ -15,6 +15,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['1', 'Inspect'],
       ['2', 'Road (drag)'],
       ['8', 'Avenue: 2 lanes each way (drag over roads to upgrade, from City)'],
+      ['9', 'One-way street: drag along a road to set its direction, click to cycle (from Town)'],
       ['3', 'Traffic lights'],
       ['7', 'Roundabout (from Town)'],
       ['4 / 5 / 6', 'Bus stop / Taxi stand / Ride-hail zone'],

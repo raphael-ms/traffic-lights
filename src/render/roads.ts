@@ -73,6 +73,25 @@ export class RoadView {
               box(parts.white, along ? 0.02 : 0.16, 0.004, along ? 0.16 : 0.02, dx, ROAD_Y + 0.002, dz);
             }
           }
+        } else if (g.oneWay.has(g.idx(x, z))) {
+          const d = g.oneWay.get(g.idx(x, z))!;
+          const along = DZ[d] !== 0;
+          // Dashed white centre line, then an arrow: a shaft and a head.
+          for (const t of [-0.37, -0.12, 0.12, 0.37]) {
+            box(parts.white, along ? 0.02 : 0.1, 0.004, along ? 0.1 : 0.02, c.x + (along ? 0 : t), ROAD_Y + 0.002, c.z + (along ? t : 0));
+          }
+          for (const side of [-1, 1]) {
+            const fx = DX[d];
+            const fz = DZ[d];
+            const ox = side * 0.22 * (along ? 1 : 0);
+            const oz = side * 0.22 * (along ? 0 : 1);
+            // A three-sided cylinder is a triangle prism; turn one corner to face travel.
+            const head = new THREE.CylinderGeometry(0.1, 0.1, 0.004, 3);
+            head.rotateY(Math.atan2(fx, fz));
+            head.translate(c.x + ox + fx * 0.07, ROAD_Y + 0.002, c.z + oz + fz * 0.07);
+            parts.white.push(head);
+            box(parts.white, along ? 0.035 : 0.18, 0.004, along ? 0.18 : 0.035, c.x + ox - fx * 0.1, ROAD_Y + 0.002, c.z + oz - fz * 0.1);
+          }
         } else if (n <= 2) {
           for (const d of DIRS) {
             if (!(mask & (1 << d))) continue;

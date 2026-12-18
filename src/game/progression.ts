@@ -3,7 +3,7 @@ import { World } from '../sim/world';
 import { Emitter } from '../sim/events';
 import { TripStats } from '../sim/trips';
 
-export type Unlock = 'bus' | 'roundabout' | 'taxi' | 'adaptive' | 'avenue' | 'rideshare';
+export type Unlock = 'bus' | 'roundabout' | 'oneway' | 'taxi' | 'adaptive' | 'avenue' | 'rideshare';
 
 export interface Stage {
   name: string;
@@ -39,7 +39,7 @@ export const STAGES: Stage[] = [
     maxLevel: 2,
     population: 260,
     flow: 0.6,
-    unlocks: ['bus', 'roundabout'],
+    unlocks: ['bus', 'roundabout', 'oneway'],
     grant: 1500,
     blurb: 'Buses and roundabouts unlocked! Bus stops take cars off the road; roundabouts keep junctions moving.',
   },

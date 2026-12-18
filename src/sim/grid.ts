@@ -34,6 +34,8 @@ export class Grid {
   readonly tiles: Uint8Array;
   /** Buildable area, grows as the city grows. Inclusive min, exclusive max. */
   unlocked = { minX: 0, minZ: 0, maxX: 0, maxZ: 0 };
+  /** One-way road tiles and the only direction traffic may travel on them. */
+  readonly oneWay = new Map<number, Dir>();
 
   constructor(width: number, height: number) {
     this.width = width;
@@ -79,6 +81,15 @@ export class Grid {
   set(x: number, z: number, t: Tile): void {
     if (!this.inBounds(x, z)) return;
     this.tiles[this.idx(x, z)] = t;
+  }
+
+  /** Whether a vehicle may move from tile a to its neighbour b, travelling in direction d. */
+  allowsMove(a: number, b: number, d: Dir): boolean {
+    if (this.oneWay.size === 0) return true;
+    const oa = this.oneWay.get(a);
+    if (oa !== undefined && oa !== d) return false;
+    const ob = this.oneWay.get(b);
+    return ob === undefined || ob === d;
   }
 
   isRoad(x: number, z: number): boolean {

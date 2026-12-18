@@ -76,7 +76,7 @@ export function findPath(grid: Grid, start: number, goal: number, extraCost?: Fl
       const nz = cz + DZ[d];
       if (!grid.isRoad(nx, nz)) continue;
       const ni = grid.idx(nx, nz);
-      if (closed[ni]) continue;
+      if (closed[ni] || !grid.allowsMove(cur, ni, d)) continue;
       const g = gScore[cur] + 1 + (extraCost ? extraCost[ni] : 0);
       if (g < gScore[ni]) {
         gScore[ni] = g;
