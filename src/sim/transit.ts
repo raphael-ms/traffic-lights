@@ -7,23 +7,53 @@ import { Vehicle } from './vehicle';
 import { World } from './world';
 
 /** Max Manhattan distance a resident will walk to or from a stop. */
-export const WALK_RADIUS = 3;
+export const WALK_RADIUS = 4;
+/** Most lines one journey may use (so at most two transfers). */
+export const MAX_LINES_PER_JOURNEY = 3;
 export const BUS_CAPACITY = 20;
 export const BUS_COLOR = 0xf2a900;
 /** Share of eligible trips that take the bus. */
-export const BUS_SHARE = 0.6;
+export const BUS_SHARE = 0.7;
 /** Passengers leave the stop after waiting this long (s). */
 export const WAIT_GIVE_UP = 90;
 export const BUS_UPKEEP = 1.5;
-const MAX_BUSES_PER_LINE = 6;
+const MAX_BUSES_PER_LINE = 4;
+/** Longest line, in stops. Bigger networks are split into overlapping lines. */
+export const MAX_STOPS_PER_LINE = 8;
+
+/**
+ * Split a stop tour into lines of at most `max` stops. Consecutive lines share
+ * an end stop so the network stays connected.
+ */
+export function splitLines(ordered: number[], max = MAX_STOPS_PER_LINE): number[][] {
+  if (ordered.length <= max) return [ordered];
+  const out: number[][] = [];
+  for (let i = 0; i < ordered.length - 1; i += max - 1) {
+    const chunk = ordered.slice(i, i + max);
+    if (chunk.length < 2) break;
+    out.push(chunk);
+  }
+  // Fold a tiny tail into the previous line.
+  const last = out[out.length - 1];
+  if (out.length > 1 && last.length < 3) {
+    out.pop();
+    out[out.length - 1].push(...last.slice(1));
+  }
+  return out;
+}
 
 export interface Passenger {
   trip: Trip;
   dest: number;
   since: number;
+  /** When the rider started waiting at the current stop. */
+  waitSince: number;
   ideal: number;
   distance: number;
+  /** Line and alighting stop of the current leg. */
   line: number;
+  /** Legs still to ride after the current one (transfers). */
+  legs: { line: number; to: number }[];
 }
 
 export interface BusLine {
@@ -83,10 +113,11 @@ export class TransitSystem {
   lines: BusLine[] = [];
   readonly waiting = new Map<number, Passenger[]>();
   private pending: PendingBus[] = [];
-  private lineOfStop = new Map<number, number>();
+  /** Lines serving each stop. */
+  private linesAtStop = new Map<number, number[]>();
   private checkTimer = 0;
   enabled = () => true;
-  stats = { riders: 0 };
+  stats = { riders: 0, transfers: 0 };
 
   constructor(
     private world: World,
@@ -119,7 +150,7 @@ export class TransitSystem {
     }
     this.pending = [];
     this.lines = [];
-    this.lineOfStop.clear();
+    this.linesAtStop.clear();
     const comp = roadComponents(g);
     const groups = new Map<number, number[]>();
     for (const s of this.busStops()) {
@@ -130,39 +161,47 @@ export class TransitSystem {
     }
     for (const stops of groups.values()) {
       if (stops.length < 2) continue;
-      const ordered = orderStops(g, stops);
-      const route: number[] = [ordered[0]];
-      let ok = true;
-      for (let i = 0; i < ordered.length; i++) {
-        const a = ordered[i];
-        const b = ordered[(i + 1) % ordered.length];
-        const leg = findPath(g, a, b);
-        if (!leg) {
-          ok = false;
-          break;
-        }
-        route.push(...leg.slice(1));
-      }
-      if (!ok || route.length < 3) continue;
-      const id = this.lines.length;
-      const buses = Math.min(MAX_BUSES_PER_LINE, Math.ceil(ordered.length / 3));
-      this.lines.push({ id, stops: ordered, route, buses });
-      for (const s of ordered) this.lineOfStop.set(s, id);
-      const headway = route.length / 1.4 / buses;
-      for (let i = 0; i < buses; i++) this.pending.push({ line: id, at: this.traffic.time + i * headway });
+      for (const ordered of splitLines(orderStops(g, stops))) this.addLine(ordered);
     }
-    // Waiting passengers whose stop lost its line give up.
+    // Waiting passengers whose line is gone give up.
     for (const [stop, list] of this.waiting) {
-      if (this.lineOfStop.has(stop)) {
-        const line = this.lineOfStop.get(stop)!;
-        const keep = list.filter((p) => p.line === line && this.lineOfStop.get(p.dest) === line);
-        for (const p of list) if (!keep.includes(p)) this.fail(p);
-        this.waiting.set(stop, keep);
-      } else {
-        for (const p of list) this.fail(p);
-        this.waiting.delete(stop);
-      }
+      const keep = list.filter((p) => this.servesBoth(p.line, stop, p.dest) && p.legs.every((l) => !!this.lines[l.line]));
+      for (const p of list) if (!keep.includes(p)) this.fail(p);
+      if (keep.length) this.waiting.set(stop, keep);
+      else this.waiting.delete(stop);
     }
+  }
+
+  private servesBoth(line: number, a: number, b: number): boolean {
+    const at = this.linesAtStop.get(a);
+    const bt = this.linesAtStop.get(b);
+    return !!at && !!bt && at.includes(line) && bt.includes(line);
+  }
+
+  private addLine(ordered: number[]): void {
+    const g = this.world.grid;
+    const route: number[] = [ordered[0]];
+    let ok = true;
+    for (let i = 0; i < ordered.length; i++) {
+      const a = ordered[i];
+      const b = ordered[(i + 1) % ordered.length];
+      const leg = findPath(g, a, b);
+      if (!leg) {
+        ok = false;
+        break;
+      }
+      route.push(...leg.slice(1));
+    }
+    if (!ok || route.length < 3) return;
+    const id = this.lines.length;
+    const buses = Math.min(MAX_BUSES_PER_LINE, Math.ceil(ordered.length / 2));
+    this.lines.push({ id, stops: ordered, route, buses });
+    for (const s of ordered) {
+      if (!this.linesAtStop.has(s)) this.linesAtStop.set(s, []);
+      this.linesAtStop.get(s)!.push(id);
+    }
+    const headway = route.length / 1.4 / buses;
+    for (let i = 0; i < buses; i++) this.pending.push({ line: id, at: this.traffic.time + i * headway });
   }
 
   private fail(_p: Passenger): void {
@@ -172,19 +211,80 @@ export class TransitSystem {
   /** Mode choice: take the bus if both ends are near stops on the same line. */
   choose(trip: Trip, from: Building, to: Building): boolean {
     if (!this.enabled() || this.lines.length === 0) return false;
-    const g = this.world.grid;
-    const stops = [...this.lineOfStop.keys()];
-    const a = nearestStop(g, stops, from);
-    const b = nearestStop(g, stops, to);
-    if (a < 0 || b < 0 || a === b) return false;
-    const line = this.lineOfStop.get(a)!;
-    if (this.lineOfStop.get(b) !== line) return false;
-    if (!this.world.rng.chance(BUS_SHARE)) return false;
+    const journey = this.plan(from, to);
+    if (!journey || !this.world.rng.chance(BUS_SHARE)) return false;
     const distance = Math.abs(from.x - to.x) + Math.abs(from.z - to.z);
-    const p: Passenger = { trip, dest: b, since: this.traffic.time, ideal: distance / 1.8 + 4, distance, line };
-    if (!this.waiting.has(a)) this.waiting.set(a, []);
-    this.waiting.get(a)!.push(p);
+    const [first, ...rest] = journey.legs;
+    const p: Passenger = {
+      trip,
+      dest: first.to,
+      since: this.traffic.time,
+      waitSince: this.traffic.time,
+      ideal: distance / 1.8 + 4 + 4 * rest.length,
+      distance,
+      line: first.line,
+      legs: rest,
+    };
+    if (!this.waiting.has(journey.board)) this.waiting.set(journey.board, []);
+    this.waiting.get(journey.board)!.push(p);
     return true;
+  }
+
+  /**
+   * Plan a journey with the fewest lines (breadth-first over lines that share
+   * stops). Returns the boarding stop and the legs to ride, or null.
+   */
+  plan(from: Building, to: Building): { board: number; legs: { line: number; to: number }[] } | null {
+    const g = this.world.grid;
+    const startStop = new Map<number, number>();
+    const endStop = new Map<number, number>();
+    for (const line of this.lines) {
+      const a = nearestStop(g, line.stops, from);
+      if (a >= 0) startStop.set(line.id, a);
+      const b = nearestStop(g, line.stops, to);
+      if (b >= 0) endStop.set(line.id, b);
+    }
+    if (startStop.size === 0 || endStop.size === 0) return null;
+    const prev = new Map<number, { line: number; via: number } | null>();
+    let frontier = [...startStop.keys()];
+    for (const l of frontier) prev.set(l, null);
+    for (let depth = 1; depth <= MAX_LINES_PER_JOURNEY && frontier.length; depth++) {
+      for (const l of frontier) {
+        if (!endStop.has(l)) continue;
+        // Rebuild the chain of lines back to a starting line.
+        const chain: { line: number; via: number }[] = [];
+        let cur = l;
+        let step = prev.get(cur);
+        while (step) {
+          chain.unshift({ line: cur, via: step.via });
+          cur = step.line;
+          step = prev.get(cur);
+        }
+        const board = startStop.get(cur)!;
+        const legs: { line: number; to: number }[] = [];
+        let line = cur;
+        for (const c of chain) {
+          legs.push({ line, to: c.via });
+          line = c.line;
+        }
+        legs.push({ line, to: endStop.get(l)! });
+        if (legs.length === 1 && legs[0].to === board) continue;
+        if (legs.some((leg, i) => leg.to === (i === 0 ? board : legs[i - 1].to))) continue;
+        return { board, legs };
+      }
+      const next: number[] = [];
+      for (const l of frontier) {
+        for (const s of this.lines[l].stops) {
+          for (const m of this.linesAtStop.get(s) ?? []) {
+            if (prev.has(m)) continue;
+            prev.set(m, { line: l, via: s });
+            next.push(m);
+          }
+        }
+      }
+      frontier = next;
+    }
+    return null;
   }
 
   private spawnBus(line: BusLine): boolean {
@@ -205,24 +305,37 @@ export class TransitSystem {
     const now = this.traffic.time;
     const staying: Passenger[] = [];
     for (const p of bus.onboard) {
-      if (p.dest === stop) {
+      if (p.dest !== stop) {
+        staying.push(p);
+        continue;
+      }
+      moved++;
+      const next = p.legs.shift();
+      if (next) {
+        // Transfer: wait here for the next line.
+        p.line = next.line;
+        p.dest = next.to;
+        p.waitSince = now;
+        if (!this.waiting.has(stop)) this.waiting.set(stop, []);
+        this.waiting.get(stop)!.push(p);
+        this.stats.transfers++;
+      } else {
         this.trips.complete(p.trip, p.ideal, now - p.since, p.distance);
         this.stats.riders++;
-        moved++;
-      } else staying.push(p);
+      }
     }
     bus.onboard = staying;
     const queue = this.waiting.get(stop);
     if (queue) {
-      while (queue.length && bus.onboard.length < BUS_CAPACITY) {
-        const p = queue.shift()!;
-        if (p.line !== bus.line) {
-          this.fail(p);
-          continue;
-        }
-        bus.onboard.push(p);
-        moved++;
+      // Board riders for this line; riders for other lines keep waiting.
+      const rest: Passenger[] = [];
+      for (const p of queue) {
+        if (p.line === bus.line && bus.onboard.length < BUS_CAPACITY) {
+          bus.onboard.push(p);
+          moved++;
+        } else rest.push(p);
       }
+      this.waiting.set(stop, rest);
     }
     v.dwell = 1.2 + 0.1 * moved;
   }
@@ -267,7 +380,7 @@ export class TransitSystem {
       for (const [stop, list] of this.waiting) {
         const keep: Passenger[] = [];
         for (const p of list) {
-          if (now - p.since < WAIT_GIVE_UP) keep.push(p);
+          if (now - p.waitSince < WAIT_GIVE_UP) keep.push(p);
           else this.fail(p);
         }
         if (keep.length !== list.length) this.waiting.set(stop, keep);
