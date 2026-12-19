@@ -9,6 +9,35 @@ const TAIL_DAY = new THREE.Color(0x7a1f1f);
 const TAIL_NIGHT = new THREE.Color(1.6, 0.12, 0.08);
 const BRAKE = new THREE.Color(3.2, 0.25, 0.15);
 
+interface Shape {
+  /** Body height. */
+  bodyH: number;
+  cabinH: number;
+  /** Cabin length as a share of the vehicle. */
+  cabinL: number;
+  /** Cabin offset along the vehicle (negative is towards the back). */
+  back: number;
+  /** Cabin colour; undefined paints it like the body (vans). */
+  cabin?: number;
+}
+
+const GLASS = 0x2b3440;
+const SEDAN: Shape = { bodyH: 0.075, cabinH: 0.06, cabinL: 0.5, back: -0.03, cabin: GLASS };
+const CAR_SHAPES: Shape[] = [
+  SEDAN,
+  SEDAN,
+  // Hatchback: short cabin at the back.
+  { bodyH: 0.075, cabinH: 0.065, cabinL: 0.42, back: -0.06, cabin: GLASS },
+  // Van: tall body-coloured box most of the way back.
+  { bodyH: 0.08, cabinH: 0.1, cabinL: 0.72, back: -0.035 },
+  // Sports car: low, with a small cockpit.
+  { bodyH: 0.055, cabinH: 0.045, cabinL: 0.38, back: -0.02, cabin: GLASS },
+  // Pickup: cab forward, open bed behind.
+  { bodyH: 0.08, cabinH: 0.065, cabinL: 0.36, back: 0.05, cabin: GLASS },
+];
+const BUS_SHAPE: Shape = { bodyH: 0.16, cabinH: 0.03, cabinL: 0.88, back: 0, cabin: 0xf1faee };
+const AMBULANCE_SHAPE: Shape = { bodyH: 0.075, cabinH: 0.06, cabinL: 0.66, back: -0.04, cabin: 0xd62828 };
+
 /** Instanced low-poly vehicles: a body and a cabin per car. */
 export class VehicleView {
   readonly group = new THREE.Group();
@@ -75,21 +104,23 @@ export class VehicleView {
     for (let i = 0; i < n; i++) {
       const v = vehicles[i];
       const isBus = v.kind === 'bus';
+      const amb = v.kind === 'ambulance';
+      // Private cars come in a few shapes, picked by id so a car keeps its look.
+      const shape = v.kind === 'car' ? CAR_SHAPES[v.id % CAR_SHAPES.length] : isBus ? BUS_SHAPE : amb ? AMBULANCE_SHAPE : SEDAN;
       const w = isBus ? 0.2 : 0.16;
       d.position.set(v.x, 0.035, v.z);
       d.rotation.set(0, v.heading, 0);
-      d.scale.set(w, isBus ? 0.16 : 0.075, v.length * 0.92);
+      d.scale.set(w, shape.bodyH, v.length * 0.92);
       d.updateMatrix();
       this.bodies.setMatrixAt(i, d.matrix);
       this.bodies.setColorAt(i, this.color.set(v.color));
-      // Cabin: glass-coloured box on top, slightly to the rear.
-      const amb = v.kind === 'ambulance';
-      const back = isBus ? 0 : amb ? -0.04 : -0.03;
-      d.position.set(v.x + Math.sin(v.heading) * back, isBus ? 0.19 : 0.11, v.z + Math.cos(v.heading) * back);
-      d.scale.set(w * 0.86, isBus ? 0.03 : 0.06, v.length * (isBus ? 0.88 : amb ? 0.66 : 0.5));
+      // Cabin: a box on top, set back by the shape's offset.
+      const back = shape.back;
+      d.position.set(v.x + Math.sin(v.heading) * back, 0.035 + shape.bodyH, v.z + Math.cos(v.heading) * back);
+      d.scale.set(w * 0.86, shape.cabinH, v.length * shape.cabinL);
       d.updateMatrix();
       this.cabins.setMatrixAt(i, d.matrix);
-      this.cabins.setColorAt(i, this.color.set(isBus ? 0xf1faee : amb ? 0xd62828 : 0x2b3440));
+      this.cabins.setColorAt(i, this.color.set(shape.cabin ?? v.color));
       const sin = Math.sin(v.heading);
       const cos = Math.cos(v.heading);
       const half = v.length * 0.46;
