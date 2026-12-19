@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/game';
-import { compareRuns, formatDays, isRankable, RankedRun, RunTracker } from '../src/game/run';
+import { compareRuns, describeDelta, formatDays, isRankable, RankedRun, RunTracker, splitDelta } from '../src/game/run';
+import { DAY_LENGTH } from '../src/sim/clock';
 import { isValidSave, restore, serialize } from '../src/game/save';
 import { World } from '../src/sim/world';
 
@@ -70,5 +71,22 @@ describe('ranking', () => {
   it('formats days', () => {
     expect(formatDays(360)).toBe('1.5 days');
     expect(formatDays(240 * 12)).toBe('12 days');
+  });
+});
+
+describe('splits against the leader', () => {
+  it('compares stage times in days', () => {
+    const mine = [0, DAY_LENGTH, DAY_LENGTH * 3];
+    const leader = [0, DAY_LENGTH * 1.5, DAY_LENGTH * 2, DAY_LENGTH * 4];
+    expect(splitDelta(mine, leader, 1)).toBeCloseTo(-0.5);
+    expect(splitDelta(mine, leader, 2)).toBeCloseTo(1);
+    expect(splitDelta(mine, leader, 3)).toBeNull();
+    expect(splitDelta(mine, leader, 0)).toBeNull();
+  });
+
+  it('describes the gap', () => {
+    expect(describeDelta(-0.32)).toBe('0.3 days ahead of');
+    expect(describeDelta(1.25)).toBe('1.3 days behind');
+    expect(describeDelta(0.01)).toBe('level with');
   });
 });

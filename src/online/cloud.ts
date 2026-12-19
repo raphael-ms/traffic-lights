@@ -142,6 +142,21 @@ export class Cloud {
     return error ? null : (data as RankedRun[]);
   }
 
+  /** The #1 run's name and stage times, to race against. */
+  async leader(): Promise<{ name: string; userId: string; stageTimes: number[] } | null> {
+    await this.ready;
+    if (!this.client) return null;
+    const { data, error } = await this.client
+      .from('runs')
+      .select('user_id, player_name, stage_times')
+      .order('stage', { ascending: false })
+      .order('sim_seconds', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    return { name: data.player_name as string, userId: data.user_id as string, stageTimes: (data.stage_times as number[]) ?? [] };
+  }
+
   /** How many players have a ranked run. */
   async playerCount(): Promise<number | null> {
     await this.ready;

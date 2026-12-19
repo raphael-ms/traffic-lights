@@ -38,7 +38,7 @@ import { Cloud } from './online/cloud';
 import { decideSync, markerOf, syncMarker } from './online/sync';
 import { LeaderboardDialog } from './ui/leaderboard';
 import { CloudChoiceDialog } from './ui/cloudChoice';
-import { isRankable } from './game/run';
+import { describeDelta, isRankable, splitDelta } from './game/run';
 import { rankLabel, Standing } from './online/standing';
 import { PlayerChip } from './ui/playerChip';
 import { TitleScreen } from './ui/titleScreen';
@@ -319,14 +319,29 @@ const pushCloud = async () => {
   const d = serialize(game);
   if (await cloud.pushSave(d)) syncMarker.save(markerOf(d));
 };
+/** The #1 run, for pace comparisons; refreshed with the standing. */
+let leader: { name: string; userId: string; stageTimes: number[] } | null = null;
+const loadLeader = async () => {
+  leader = await cloud.leader().catch(() => null);
+  renderRankLine();
+};
+/** "⏱ 0.3 days ahead of Ada at Town", or '' when there is nothing to compare. */
+const paceLine = (): string => {
+  if (!leader || game.progression.sandbox || leader.userId === cloud.player?.id) return '';
+  const stage = game.run.stage;
+  const d = splitDelta(game.run.stageTimes, leader.stageTimes, stage);
+  if (d === null) return '';
+  return `⏱ ${describeDelta(d)} #1 (${leader.name}) at ${game.progression.stage.name}`;
+};
 /** Goals-panel line saying whether this run counts and where the player stands. */
 const renderRankLine = () => {
   if (!cloud.enabled) return;
   const s = standing.state;
+  const pace = paceLine();
   if (game.progression.sandbox) goals.setRanking('🧪 Sandbox: not ranked', 'muted');
-  else if (!s.player) goals.setRanking('🔒 Not ranked. Sign in to join the global ranking →', 'locked');
+  else if (!s.player) goals.setRanking(`🔒 Not ranked. Sign in to join the global ranking →${pace ? `\n${pace}` : ''}`, 'locked');
   else if (game.run.stage === 0) goals.setRanking(s.rank ? `🏆 Best ${rankLabel(s.rank, s.players)} · reach Town to rank this run` : '🏆 Ranked run: reach Town to get on the board', 'ranked');
-  else goals.setRanking(s.rank ? `🏆 Ranked run · best ${rankLabel(s.rank, s.players)}` : '🏆 Ranked run · submitting…', 'ranked');
+  else goals.setRanking(`${s.rank ? `🏆 Ranked run · best ${rankLabel(s.rank, s.players)}` : '🏆 Ranked run · submitting…'}${pace ? `\n${pace}` : ''}`, 'ranked');
 };
 goals.onRankClick = () => board.show(cloud.player ? 'ranking' : 'account');
 standing.events.on('changed', (s) => {
@@ -339,6 +354,8 @@ if (cloud.enabled) {
   chip.onClick = (tab) => board.show(tab);
   hud.topbar.append(chip.root);
   renderRankLine();
+  void loadLeader();
+  game.progression.events.on('stageAdvanced', () => void loadLeader());
   hud.addMenuButton('🏆', 'Global ranking and account (L)', () => board.toggle());
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
@@ -359,6 +376,8 @@ if (cloud.enabled) {
       const days = (game.run.stageTimes[game.run.stage] ?? 0) / DAY_LENGTH;
       box.append(el('div', '', `🏆 Submitted to the global ranking: ${game.progression.stage.name} in ${days.toFixed(1)} days.`));
     }
+    const pace = paceLine();
+    if (pace) box.append(el('div', 'unlock-pace', pace));
     return box;
   };
   const choice = new CloudChoiceDialog();
@@ -618,5 +637,5 @@ canvas.addEventListener('contextmenu', (e) => {
 view.start();
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing, photo };
+  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing, photo, cloud };
 }
