@@ -38,6 +38,8 @@ moving, it grows from a village into a megacity.
 - **Day and night lighting:** at dusk the streetlights come on, cars switch
   on their headlights, windows light up and the stars come out. Press ✨ to
   switch between high and low graphics.
+- **Celebrations:** reaching a new stage or climbing the ranking sets off
+  fireworks over the city.
 - **Music:** a generative soundtrack changes with the time of day, the
   weather and crowd events. Press 🎵 to turn it off.
 - **Sound:** every effect is synthesized, so there are no audio files. Stuck

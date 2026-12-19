@@ -179,6 +179,58 @@ export class Sound {
     this.tone(294, now + 0.2, 0.7, 'sawtooth', 0.06);
   }
 
+  /** A firework: a rising whistle on launch, a boom and crackle on burst. */
+  firework(kind: 'launch' | 'burst', pan: number): void {
+    const ctx = this.ensure();
+    if (!ctx || this.muted || !this.noise) return;
+    const now = ctx.currentTime;
+    const out = ctx.createStereoPanner();
+    out.pan.value = Math.max(-1, Math.min(1, pan));
+    out.connect(this.master!);
+    if (kind === 'launch') {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(900, now);
+      osc.frequency.exponentialRampToValueAtTime(2600, now + 0.7);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.035, now + 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+      osc.connect(g).connect(out);
+      osc.start(now);
+      osc.stop(now + 0.8);
+      return;
+    }
+    // Boom: low-passed noise with a fast attack and a long tail.
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1400, now);
+    lp.frequency.exponentialRampToValueAtTime(120, now + 1.2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.5, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+    src.connect(lp).connect(g).connect(out);
+    src.start(now, Math.random());
+    src.stop(now + 1.5);
+    // Crackle: a scatter of tiny high clicks as the sparks fall.
+    for (let i = 0; i < 14; i++) {
+      const at = now + 0.35 + Math.random() * 0.9;
+      const c = ctx.createBufferSource();
+      c.buffer = this.noise;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 3500;
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(0.06, at);
+      cg.gain.exponentialRampToValueAtTime(0.0001, at + 0.03);
+      c.connect(hp).connect(cg).connect(out);
+      c.start(at, Math.random());
+      c.stop(at + 0.04);
+    }
+  }
+
   /** A distant rumble of thunder. */
   thunder(): void {
     const ctx = this.ensure();

@@ -49,6 +49,8 @@ import { StreetlightView } from './render/streetlights';
 import { CloudShadows } from './render/clouds';
 import { moodFor, Music } from './ui/music';
 import { EmergencyView } from './render/emergency';
+import { FireworksView } from './render/fireworks';
+import * as THREE from 'three';
 import { PhotoMode, photoName } from './ui/photoMode';
 import type { Sfx } from './ui/sound';
 import type { ToolId } from './game/tools';
@@ -197,6 +199,12 @@ game.happenings.events.on('started', (h) => {
   sound.cheer();
 });
 game.happenings.events.on('ended', () => happeningView.show(null));
+const fireworks = new FireworksView();
+view.scene.add(fireworks.group);
+const screenX = new THREE.Vector3();
+const panOf = (x: number, y: number, z: number) => screenX.set(x, y, z).project(view.camera).x;
+fireworks.onLaunch = (x, z) => sound.firework('launch', panOf(x, 0, z));
+fireworks.onBurst = (x, y, z) => sound.firework('burst', panOf(x, y, z));
 const emergencyView = new EmergencyView(world);
 view.scene.add(emergencyView.group);
 game.emergencies.events.on('dispatched', (e) => {
@@ -289,6 +297,8 @@ hud.root.append(unlockCard.root);
 /** Extra line for the stage card about the ranking; set once online features load. */
 let stageCardExtra: () => HTMLElement | null = () => null;
 game.progression.events.on('stageAdvanced', (s) => {
+  // A bigger show for the final stage.
+  fireworks.celebrate(controls.target, game.progression.isFinal ? 24 : 10);
   unlockCard.show(s, stageCardExtra());
   hud.markNew(s.unlocks);
 });
@@ -310,6 +320,7 @@ const refreshStanding = async () => {
   const s = await standing.refresh();
   if (s.rank && (before === null || s.rank < before) && cloudReady) {
     chip.celebrate();
+    fireworks.celebrate(controls.target, 6);
     hud.toast(before === null ? `🏆 You're on the global ranking at ${rankLabel(s.rank, s.players)}!` : `🏆 You climbed to ${rankLabel(s.rank, s.players)} on the global ranking!`, 'good', 4500);
     sound.play('rank');
   }
@@ -488,6 +499,7 @@ view.onFrame((dt) => {
   signalView.update();
   heatmap.update(dt);
   happeningView.update(dt);
+  fireworks.update(dt);
   emergencyView.update(dt, view.camera);
   lighting.update(game.clock.hour, game.weather.intensity);
   const gloom = Math.max(lighting.night, game.weather.intensity * 0.35);
@@ -646,5 +658,5 @@ canvas.addEventListener('contextmenu', (e) => {
 view.start();
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing, photo, cloud };
+  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing, photo, cloud, fireworks };
 }
