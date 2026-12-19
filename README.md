@@ -53,6 +53,24 @@ moving, it grows from a village into a megacity.
 
 ## Screens
 
+### Compete on the global ranking
+
+The title screen shows the live top of the ranking and a big **Sign in /
+Create account** button. Sign in with your email (no password) and your
+campaign runs go on the board. Your place stays in the top bar while you
+play, and the goals panel shows your pace against the #1 run.
+
+<table>
+  <tr>
+    <td><img src="docs/screens/title.jpg" alt="Title screen with the global ranking and sign-in" /></td>
+    <td><img src="docs/screens/ranking.jpg" alt="Ranking dialog with podium and weekly board" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Continue, start a game, or sign in from the title screen</sub></td>
+    <td align="center"><sub>All-time, weekly and biggest-city boards</sub></td>
+  </tr>
+</table>
+
 ### Start small
 
 Every campaign starts with four houses, a farm and $2,000. A short tutorial
@@ -93,16 +111,22 @@ slowest junctions and tracks your achievements.
 
 ![City report with charts, trip mode split and slowest junctions](docs/screens/report.jpg)
 
-### Day, night and rain
+### Day, night, rain and snow
 
 <table>
   <tr>
-    <td><img src="docs/screens/night.jpg" alt="The city at night" /></td>
+    <td><img src="docs/screens/night.jpg" alt="The city at night with streetlights and headlights" /></td>
     <td><img src="docs/screens/rain.jpg" alt="A rain shower over the city" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Night falls, and demand drops until the morning rush</sub></td>
+    <td align="center"><sub>At night streetlights, headlights and windows light up</sub></td>
     <td align="center"><sub>Showers slow every driver on wet roads</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screens/snow.jpg" alt="Snow settling over the city in winter" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>In winter the showers fall as snow</sub></td>
   </tr>
 </table>
 

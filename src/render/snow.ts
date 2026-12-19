@@ -3,7 +3,7 @@ import { radialTexture } from './sky';
 
 const FLAKES = 2200;
 const BOX = 36;
-const TOP = 14;
+const TOP = 7;
 
 /** Drifting snowflakes in a box that follows the camera target. */
 export class SnowView {
@@ -22,7 +22,7 @@ export class SnowView {
       this.sway[i] = Math.random() * Math.PI * 2;
     }
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    this.material = new THREE.PointsMaterial({ color: 0xffffff, size: 0.18, map: radialTexture(), transparent: true, opacity: 0, depthWrite: false });
+    this.material = new THREE.PointsMaterial({ color: 0xffffff, size: 0.15, map: radialTexture(), transparent: true, opacity: 0, depthWrite: false });
     const pts = new THREE.Points(this.geo, this.material);
     pts.frustumCulled = false;
     this.group.add(pts);
