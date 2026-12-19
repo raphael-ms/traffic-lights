@@ -1,86 +1,87 @@
 import { Cloud } from '../online/cloud';
 import { rankLabel, Standing } from '../online/standing';
 import { formatDays, RankedRun } from '../game/run';
+import { SaveData } from '../game/save';
+import { summarizeSave } from '../game/saveInfo';
 import { GameMode } from './newGame';
 import { avatar } from './playerChip';
 import { LeaderboardTab, stageLabel, withTimeout } from './leaderboard';
 import { el } from './dom';
 
 export interface TitleOptions {
-  /** One line about the saved city, or null when there is none. */
-  saved: string | null;
+  /** The city saved on this device, or null when there is none. */
+  local: SaveData | null;
 }
 
+type View = 'menu' | 'new' | 'load';
+
 /**
- * Opening menu over the live city: continue or start a game, see the top
- * of the global ranking and sign in, so both are the first thing a player sees.
+ * Start screen over the live city: a classic game menu (Continue, New game,
+ * Load game, Ranking, Create account) with a live top 3 under it, so the
+ * ranking and sign-in are the first thing a player sees.
  */
 export class TitleScreen {
   readonly root = el('div', 'title-screen');
   onContinue: () => void = () => {};
   onNew: (mode: GameMode) => void = () => {};
+  onLoadCloud: (d: SaveData) => void = () => {};
   onHelp: () => void = () => {};
   onRanking: (tab: LeaderboardTab) => void = () => {};
-  private preview = el('div', 'title-board');
-  private accountBox = el('div', 'title-account');
+  private panel = el('div', 'title-panel');
+  private podium = el('div', 'title-top3');
+  private view: View = 'menu';
+  private cloudSave: SaveData | null | undefined = undefined;
 
   constructor(
     private cloud: Cloud,
     private standing: Standing,
-    opts: TitleOptions,
+    private opts: TitleOptions,
   ) {
-    const wrap = el('div', 'title-wrap');
-    const left = el('div', 'title-left');
     const logo = el('div', 'title-logo');
     logo.append(el('span', 'title-lamp', '🚦'), el('span', 'title-name', 'Traffic Lights'));
-    left.append(logo, el('div', 'title-tag', 'Be the traffic engineer of a growing city. Keep it moving and climb the global ranking.'));
-    const menu = el('div', 'title-menu');
-    const item = (icon: string, label: string, sub: string, cls: string, fn: () => void) => {
-      const b = el('button', `title-item ${cls}`);
-      const t = el('span', 'title-item-text');
-      t.append(el('span', 'title-item-label', label), el('span', 'title-item-sub', sub));
-      b.append(el('span', 'title-item-icon', icon), t);
-      b.addEventListener('click', fn);
-      menu.append(b);
-      return b;
-    };
-    if (opts.saved) item('▶', 'Continue', opts.saved, 'primary', () => this.close(this.onContinue));
-    item('🏡', opts.saved ? 'New campaign' : 'Play campaign', 'Village to megacity. Ranked when signed in.', opts.saved ? '' : 'primary', () =>
-      this.close(() => this.onNew('campaign')),
-    );
-    item('🧪', 'Sandbox', 'Every tool, the whole map, no goals.', '', () => this.close(() => this.onNew('sandbox')));
-    item('❓', 'How to play', 'Controls and tips.', 'ghost', () => this.onHelp());
-    left.append(menu);
-    if (opts.saved) left.append(el('div', 'title-note', 'Starting a new game replaces your saved city.'));
-
-    const right = el('div', 'title-right');
-    if (cloud.enabled) {
-      const boardCard = el('div', 'title-card');
-      const head = el('div', 'title-card-head');
-      head.append(el('span', '', '🏆 Global ranking'), el('span', 'title-live', 'LIVE'));
-      const count = el('div', 'title-count');
-      standing.events.on('changed', (s) => {
-        count.textContent = s.players ? `${s.players.toLocaleString()} engineer${s.players === 1 ? '' : 's'} ranked so far` : '';
-      });
-      const all = el('button', 'title-link', 'See the full ranking →');
-      all.addEventListener('click', () => this.onRanking('ranking'));
-      boardCard.append(head, count, this.preview, all);
-      right.append(this.accountBox, boardCard);
-      standing.events.on('changed', () => this.renderAccount());
-      cloud.events.on('player', () => this.loadPreview());
-      this.renderAccount();
-      void this.loadPreview();
-    } else {
-      const card = el('div', 'title-card');
-      card.append(el('div', 'title-card-head', '🏆 Global ranking'), el('p', 'hint', 'Online ranking is not set up for this copy of the game.'));
-      right.append(card);
-    }
-    wrap.append(left, right);
-    this.root.append(wrap, el('div', 'title-foot', 'Space pause · T traffic · R report · L ranking · ? help'));
+    const tag = el('div', 'title-tag', 'Be the traffic engineer of a growing city. Keep it moving and climb the global ranking.');
+    const col = el('div', 'title-col');
+    col.append(logo, tag, this.panel);
+    if (cloud.enabled) col.append(this.podium);
+    this.root.append(col, el('div', 'title-foot', '↑ ↓ choose · Enter select · Esc back'));
+    standing.events.on('changed', () => {
+      if (this.view === 'menu') this.show('menu');
+    });
+    cloud.events.on('player', () => {
+      this.cloudSave = undefined;
+      void this.loadTop3();
+      if (this.view === 'load') this.show('load');
+    });
+    this.show('menu');
+    if (cloud.enabled) void this.loadTop3();
   }
 
   get visible(): boolean {
     return this.root.isConnected && !this.root.classList.contains('gone');
+  }
+
+  /** Keyboard: arrows move between buttons, Escape goes back. True when handled. */
+  key(e: KeyboardEvent): boolean {
+    const buttons = [...this.panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const next = at < 0 ? (step > 0 ? 0 : buttons.length - 1) : (at + step + buttons.length) % buttons.length;
+      buttons[next]?.focus();
+      e.preventDefault();
+      return true;
+    }
+    if (e.key === 'Enter') {
+      // A focused button activates itself; otherwise pick the highlighted one.
+      if (buttons.includes(document.activeElement as HTMLButtonElement)) return true;
+      this.panel.querySelector<HTMLButtonElement>('.title-item.primary')?.click();
+      return true;
+    }
+    if (e.key === 'Escape' && this.view !== 'menu') {
+      this.show('menu');
+      return true;
+    }
+    return false;
   }
 
   private close(then: () => void): void {
@@ -92,55 +93,147 @@ export class TitleScreen {
     then();
   }
 
-  private renderAccount(): void {
-    const s = this.standing.state;
-    this.accountBox.replaceChildren();
-    if (!s.player) {
-      this.accountBox.classList.add('out');
-      const b = el('button', 'title-signin');
-      const t = el('span', 'title-item-text');
-      t.append(el('span', 'title-item-label', 'Sign in / Create account'), el('span', 'title-item-sub', 'Put your runs on the ranking and sync your city. No password.'));
-      b.append(el('span', 'title-item-icon', '🔑'), t);
-      b.addEventListener('click', () => this.onRanking('account'));
-      this.accountBox.append(b);
-      return;
-    }
-    this.accountBox.classList.remove('out');
-    const row = el('button', 'title-who');
+  private item(icon: string, label: string, sub: string, cls: string, fn: () => void): HTMLButtonElement {
+    const b = el('button', `title-item ${cls}`) as HTMLButtonElement;
     const t = el('span', 'title-item-text');
-    t.append(
-      el('span', 'title-item-label', `Welcome, ${s.player.name}`),
-      el('span', 'title-item-sub', s.rank ? `🏆 Your best run is ${rankLabel(s.rank, s.players)}` : '🏆 Reach Town in a campaign to get ranked'),
-    );
-    row.append(avatar(s.player.name, 'avatar big'), t);
-    row.addEventListener('click', () => this.onRanking('account'));
-    this.accountBox.append(row);
+    t.append(el('span', 'title-item-label', label), el('span', 'title-item-sub', sub));
+    b.append(el('span', 'title-item-icon', icon), t);
+    b.addEventListener('click', fn);
+    return b;
   }
 
-  private async loadPreview(): Promise<void> {
-    this.preview.replaceChildren(el('p', 'hint', 'Loading…'));
-    const rows = await withTimeout(this.cloud.leaderboard(5));
-    this.preview.replaceChildren();
+  private back(title: string): HTMLElement {
+    const head = el('div', 'title-sub-head');
+    const b = el('button', 'title-back', '← Back');
+    b.addEventListener('click', () => this.show('menu'));
+    head.append(b, el('span', 'title-sub-title', title));
+    return head;
+  }
+
+  private show(view: View): void {
+    const focused = this.panel.contains(document.activeElement);
+    this.view = view;
+    this.panel.replaceChildren();
+    this.panel.dataset.view = view;
+    if (view === 'menu') this.renderMenu();
+    else if (view === 'new') this.renderNew();
+    else this.renderLoad();
+    // Keep keyboard players on a button after switching views.
+    if (focused || view !== 'menu') this.panel.querySelector<HTMLButtonElement>('button.primary, .title-item')?.focus();
+  }
+
+  private renderMenu(): void {
+    const menu = el('div', 'title-menu');
+    const local = this.opts.local;
+    if (local) {
+      const s = summarizeSave(local);
+      menu.append(this.item('▶', 'Continue', `${s.mode} · ${s.detail.split(' · ')[0]}`, 'primary', () => this.close(this.onContinue)));
+    }
+    menu.append(
+      this.item('✨', 'New game', 'Campaign or sandbox', local ? '' : 'primary', () => this.show('new')),
+      this.item('📂', 'Load game', this.cloud.enabled ? 'This device or your cloud save' : 'The city saved on this device', '', () => this.show('load')),
+    );
+    if (this.cloud.enabled) {
+      const s = this.standing.state;
+      const rankSub = s.player && s.rank ? `You are ${rankLabel(s.rank, s.players)}` : s.players ? `${s.players.toLocaleString()} engineer${s.players === 1 ? '' : 's'} ranked` : 'Fastest cities in the world';
+      menu.append(this.item('🏆', 'Ranking', rankSub, 'rank', () => this.onRanking('ranking')));
+      if (s.player) {
+        const b = this.item('', s.player.name, 'Your account · sign out', 'account', () => this.onRanking('account'));
+        b.querySelector('.title-item-icon')!.replaceChildren(avatar(s.player.name, 'avatar'));
+        menu.append(b);
+      } else {
+        menu.append(this.item('🔑', 'Create account', 'Or sign in · email link, no password', 'signin', () => this.onRanking('account')));
+      }
+    }
+    const links = el('div', 'title-links');
+    const help = el('button', 'title-link', '❓ How to play');
+    help.addEventListener('click', () => this.onHelp());
+    links.append(help);
+    this.panel.append(menu, links);
+  }
+
+  private renderNew(): void {
+    this.panel.append(this.back('New game'));
+    const opts: [GameMode, string, string, string][] = [
+      ['campaign', '🏡', 'Campaign', this.cloud.enabled ? 'Grow a village into a megacity. Ranked when you are signed in.' : 'Grow a village into a megacity, unlocking tools as you go.'],
+      ['sandbox', '🧪', 'Sandbox', 'The whole map, every tool and $1,000,000. No goals, not ranked.'],
+    ];
+    const list = el('div', 'title-menu');
+    opts.forEach(([mode, icon, name, desc], i) => list.append(this.item(icon, name, desc, i === 0 ? 'primary' : '', () => this.close(() => this.onNew(mode)))));
+    this.panel.append(list);
+    if (this.opts.local) this.panel.append(el('div', 'title-note', '⚠️ Starting a new game replaces the city saved on this device.'));
+  }
+
+  private slot(icon: string, title: string, d: SaveData, cls: string, badge: string | null, fn: () => void): HTMLButtonElement {
+    const s = summarizeSave(d);
+    const b = this.item(icon, `${title}: ${s.mode}`, `${s.detail} · ${s.when}`, `slot ${cls}`, fn);
+    if (badge) b.append(el('span', 'title-badge', badge));
+    return b;
+  }
+
+  private renderLoad(): void {
+    this.panel.append(this.back('Load game'));
+    const list = el('div', 'title-menu');
+    const local = this.opts.local;
+    const remote = this.cloudSave;
+    const newer = (a: SaveData, b: SaveData | null | undefined) => (b && a.savedAt > b.savedAt + 60000 ? 'Newest' : null);
+    if (local) list.append(this.slot('💾', 'This device', local, 'primary', remote ? newer(local, remote) : null, () => this.close(this.onContinue)));
+    else list.append(this.disabled('💾', 'This device', 'No city saved here yet'));
+    if (this.cloud.enabled) {
+      if (!this.cloud.player) {
+        list.append(this.item('☁️', 'Cloud save', 'Sign in to load your city on any device', 'signin', () => this.onRanking('account')));
+      } else if (remote === undefined) {
+        list.append(this.disabled('☁️', 'Cloud save', 'Loading…'));
+        void this.fetchCloud();
+      } else if (remote === null) {
+        list.append(this.disabled('☁️', 'Cloud save', 'Nothing saved to the cloud yet: play signed in and it syncs'));
+      } else {
+        list.append(this.slot('☁️', 'Cloud', remote, local ? '' : 'primary', local ? newer(remote, local) : null, () => this.close(() => this.onLoadCloud(remote))));
+        if (local) list.append(el('div', 'title-note', 'Loading the cloud save replaces the city on this device.'));
+      }
+    }
+    this.panel.append(list);
+  }
+
+  private disabled(icon: string, label: string, sub: string): HTMLButtonElement {
+    const b = this.item(icon, label, sub, 'slot empty', () => {});
+    b.disabled = true;
+    return b;
+  }
+
+  private async fetchCloud(): Promise<void> {
+    const d = await withTimeout(this.cloud.pullSave());
+    this.cloudSave = d ?? null;
+    if (this.view === 'load') this.show('load');
+  }
+
+  private async loadTop3(): Promise<void> {
+    if (!this.podium.childElementCount) this.podium.append(el('p', 'hint', 'Loading the ranking…'));
+    const rows = await withTimeout(this.cloud.leaderboard(3));
+    const head = el('div', 'title-top3-head');
+    head.append(el('span', '', '🏆 Top engineers'), el('span', 'title-live', 'LIVE'));
+    this.podium.replaceChildren(head);
     if (!rows) {
-      this.preview.append(el('p', 'hint', 'Offline: the ranking will load when you are back online.'));
+      this.podium.append(el('p', 'hint', 'Offline: the ranking loads when you are back online.'));
       return;
     }
     if (rows.length === 0) {
-      this.preview.append(el('p', 'hint', 'No runs yet. Reach Town to take the first spot!'));
+      this.podium.append(el('p', 'hint', 'No runs yet. Reach Town to take the first spot!'));
       return;
     }
     const me = this.cloud.player?.id;
     rows.forEach((r: RankedRun, i) => {
-      const row = el('div', 'title-row');
+      const row = el('button', 'title-row');
       if (r.user_id && r.user_id === me) row.classList.add('me');
       row.append(
-        el('span', 'lb-rank', i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)),
+        el('span', 'lb-rank', ['🥇', '🥈', '🥉'][i]),
         avatar(r.player_name, 'avatar small'),
         el('span', 'lb-name', r.player_name),
         el('span', 'lb-stage', stageLabel(r.stage)),
         el('span', 'lb-days', formatDays(r.sim_seconds)),
       );
-      this.preview.append(row);
+      row.addEventListener('click', () => this.onRanking('ranking'));
+      this.podium.append(row);
     });
   }
 }
