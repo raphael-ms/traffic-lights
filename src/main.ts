@@ -25,7 +25,7 @@ import { HelpOverlay } from './ui/help';
 import { DayNightLighting } from './render/daynight';
 import { ReportPanel } from './ui/report';
 import { seedVillage } from './sim/scenario';
-import { restore, serialize, storage } from './game/save';
+import { restore, SaveData, serialize, storage } from './game/save';
 import { Sound } from './ui/sound';
 import { HappeningView } from './render/happening';
 import { SceneryView } from './render/scenery';
@@ -342,6 +342,8 @@ game.progression.events.on('stageAdvanced', (s) => {
 });
 document.body.append(hud.root);
 
+/** Replace this device's city with a cloud save and reload; set once online features load. */
+let loadCloudSave: (d: SaveData) => void = () => {};
 // Online: global ranking, sign-in and cloud saves. Hidden when Supabase isn't configured.
 const cloud = new Cloud();
 const standing = new Standing(cloud);
@@ -452,6 +454,7 @@ if (cloud.enabled) {
   };
   const choice = new CloudChoiceDialog();
   document.body.append(choice.root);
+  loadCloudSave = (d) => loadCloud(d);
   const loadCloud = (d: typeof saved) => {
     if (!d) return;
     leaving = true;
@@ -499,16 +502,10 @@ if (cloud.enabled) {
   });
 }
 
-// Title screen: the first thing a player sees, with the ranking and sign-in up front.
-const describeSave = (): string | null => {
-  if (!saved || !loaded) return null;
-  const p = game.progression;
-  const mode = p.sandbox ? '🧪 Sandbox' : `${p.stage.icon} ${p.stage.name}`;
-  return `${mode} · day ${game.clock.day} · 👥 ${world.buildings.totals().residents.toLocaleString()}`;
-};
+// Start screen: the first thing a player sees, with the ranking and sign-in up front.
 let title: TitleScreen | null = null;
 if (!skipTitle) {
-  title = new TitleScreen(cloud, standing, { saved: describeSave() });
+  title = new TitleScreen(cloud, standing, { local: saved && loaded ? saved : null });
   document.body.append(title.root);
   hud.root.classList.add('behind-title');
   hud.setSpeed(0);
@@ -527,6 +524,7 @@ if (!skipTitle) {
     if (mode === 'campaign' && !loaded) return resume();
     newGame.onPick(mode);
   };
+  title.onLoadCloud = (d) => loadCloudSave(d);
   title.onHelp = () => help.toggle();
   title.onRanking = (tab) => board.show(tab);
   // Keep the game's shortcuts quiet behind the title; Enter continues.
@@ -534,11 +532,12 @@ if (!skipTitle) {
     'keydown',
     (e) => {
       if (!title || e.target instanceof HTMLInputElement) return;
-      if (e.key === 'Escape') {
+      const overlay = board.visible || help.visible;
+      if (e.key === 'Escape' && overlay) {
         board.hide();
         help.hide();
-      } else if (e.key === 'Enter' && !board.visible && !help.visible) {
-        (title.root.querySelector('.title-item.primary') as HTMLButtonElement | null)?.click();
+      } else if (!overlay && title.key(e)) {
+        /* handled by the menu */
       } else if (e.key === '?') help.toggle();
       else if ((e.key === 'l' || e.key === 'L') && cloud.enabled) board.toggle();
       e.stopImmediatePropagation();

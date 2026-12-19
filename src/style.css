@@ -319,3 +319,40 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .mission.done .goal-fill { background: #27ae60; }
 .mission.done .mission-text { color: #8795a1; text-decoration: line-through; }
 @media (max-width: 720px) { .missions { display: none; } }
+
+/* Start screen: one centred column with a classic game menu. */
+.title-col { width: min(460px, 100%); display: flex; flex-direction: column; align-items: stretch; }
+.title-col .title-logo { justify-content: center; }
+.title-col .title-tag { text-align: center; margin: 10px 0 20px; }
+.title-panel { padding: 16px; border-radius: 20px; background: rgba(14,22,38,0.55); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 20px 60px rgba(0,0,0,0.4); animation: title-in 0.35s ease-out; }
+.title-panel .title-item { position: relative; }
+.title-item:focus-visible, .title-back:focus-visible, .title-link:focus-visible, .title-row:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+.title-item:focus-visible { transform: translateX(4px); }
+.title-item:not(.primary):not(.signin):focus-visible { background: rgba(255,255,255,0.2); }
+.title-item.rank .title-item-icon { filter: drop-shadow(0 0 10px rgba(255,209,102,0.7)); }
+.title-item.signin { background: linear-gradient(135deg, #ffd166, #f4a261); color: #3d2600; border-color: transparent; box-shadow: 0 8px 28px rgba(244,162,97,0.4); }
+.title-item.signin .title-item-sub { color: #6b3d00; }
+.title-item.signin:focus-visible, .title-item.signin:hover { background: linear-gradient(135deg, #ffdc85, #f6b07a); }
+.title-item.account .title-item-icon .avatar { width: 30px; height: 30px; font-size: 12px; }
+.title-item.slot.empty, .title-item:disabled { opacity: 0.55; cursor: default; transform: none; }
+.title-badge { position: absolute; top: 8px; right: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; background: #ffd166; color: #3d2600; }
+.title-sub-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.title-back { border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff; font: inherit; font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
+.title-back:hover { background: rgba(255,255,255,0.18); }
+.title-sub-title { font-size: 20px; font-weight: 900; }
+.title-links { display: flex; justify-content: center; margin-top: 10px; }
+.title-links .title-link { color: rgba(255,255,255,0.8); margin: 0; }
+.title-links .title-link:hover { color: #fff; }
+.title-top3 { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,0.94); color: #1f2933; box-shadow: 0 12px 40px rgba(0,0,0,0.35); }
+.title-top3 .hint { margin: 4px 0; }
+.title-top3-head { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 14px; margin-bottom: 6px; }
+.title-top3 .title-row { width: 100%; border: none; font: inherit; color: inherit; text-align: left; cursor: pointer; background: transparent; }
+.title-top3 .title-row:nth-of-type(odd) { background: #f5f7f9; }
+.title-top3 .title-row:hover { background: #eaf2fd; }
+.title-top3 .title-row.me { background: #fff4d6; }
+@media (max-width: 720px) {
+  .title-col .title-tag { margin: 6px 0 12px; }
+  .title-panel { padding: 12px; }
+}
+.title-top3 .title-row { grid-template-columns: 26px 22px 1fr auto auto; }
+.title-top3 .lb-days { white-space: nowrap; }

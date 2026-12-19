@@ -59,18 +59,19 @@ moving, it grows from a village into a megacity.
 
 ### Compete on the global ranking
 
-The title screen shows the live top of the ranking and a big **Sign in /
-Create account** button. Sign in with your email (no password) and your
+The start screen is a game menu: **Continue**, **New game**, **Load game**
+(this device or your cloud save), **Ranking** and **Create account**, with
+the live top 3 underneath. Sign in with your email (no password) and your
 campaign runs go on the board. Your place stays in the top bar while you
 play, and the goals panel shows your pace against the #1 run.
 
 <table>
   <tr>
-    <td><img src="docs/screens/title.jpg" alt="Title screen with the global ranking and sign-in" /></td>
+    <td><img src="docs/screens/title.jpg" alt="Start screen menu with New game, Load game, Ranking and Create account" /></td>
     <td><img src="docs/screens/ranking.jpg" alt="Ranking dialog with podium and weekly board" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Continue, start a game, or sign in from the title screen</sub></td>
+    <td align="center"><sub>The start screen menu</sub></td>
     <td align="center"><sub>All-time, weekly and biggest-city boards</sub></td>
   </tr>
 </table>
