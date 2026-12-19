@@ -39,7 +39,7 @@ import { decideSync, markerOf, syncMarker } from './online/sync';
 import { LeaderboardDialog } from './ui/leaderboard';
 import { CloudChoiceDialog } from './ui/cloudChoice';
 import { describeDelta, isRankable, splitDelta } from './game/run';
-import { rankLabel, Standing } from './online/standing';
+import { lastRank, rankLabel, Standing } from './online/standing';
 import { PlayerChip } from './ui/playerChip';
 import { TitleScreen } from './ui/titleScreen';
 import { DAY_LENGTH } from './sim/clock';
@@ -94,6 +94,8 @@ world.events.on('roadsChanged', () => stopView.rebuild());
 const saved = storage.load();
 const NEW_MODE_KEY = 'traffic-lights:new-mode';
 const SKIP_TITLE_KEY = 'traffic-lights:skip-title';
+/** Things to show once the title screen closes (the HUD is hidden behind it). */
+const afterTitle: (() => void)[] = [];
 let startMode: GameMode = 'campaign';
 /** Skip the title screen when the page reloaded on the player's own request (new game, cloud city). */
 let skipTitle = false;
@@ -379,9 +381,22 @@ const renderRankLine = () => {
   else goals.setRanking(`${s.rank ? `🏆 Ranked run · best ${rankLabel(s.rank, s.players)}` : '🏆 Ranked run · submitting…'}${pace ? `\n${pace}` : ''}`, 'ranked');
 };
 goals.onRankClick = () => board.show(cloud.player ? 'ranking' : 'account');
+/** Ranks already compared this session, so the overtaken notice shows once. */
+let rankChecked = false;
 standing.events.on('changed', (s) => {
   chip.render(s);
   renderRankLine();
+  if (!s.player || !s.rank) return;
+  const before = lastRank.load(s.player.id);
+  if (!rankChecked && before !== null && s.rank > before) {
+    const n = s.rank - before;
+    const text = `📉 ${n === 1 ? 'Someone has' : `${n} players have`} overtaken you since your last visit: you're now ${rankLabel(s.rank, s.players)}. Win it back!`;
+    // Behind the title screen the HUD is hidden: show it once play starts.
+    if (title) afterTitle.push(() => hud.toast(text, 'warn', 6000));
+    else hud.toast(text, 'warn', 6000);
+  }
+  rankChecked = true;
+  lastRank.save(s.player.id, s.rank);
 });
 game.progression.events.on('stageChanged', renderRankLine);
 if (cloud.enabled) {
@@ -484,6 +499,7 @@ if (!skipTitle) {
     hud.root.classList.remove('behind-title');
     hud.setSpeed(1);
     title = null;
+    for (const fn of afterTitle.splice(0)) fn();
   };
   title.onContinue = () => {
     resume();
@@ -564,7 +580,9 @@ view.onFrame((dt) => {
     goals.update();
     tutorialPanel.update();
     report.update();
-    sound.setTraffic(game.speed === 0 ? 0 : game.traffic.vehicles.length);
+    // Traffic sounds louder close up, fading as the camera pulls back.
+    const zoom = Math.max(0.25, Math.min(1.6, 22 / view.camera.position.distanceTo(controls.target)));
+    sound.setTraffic(game.speed === 0 ? 0 : game.traffic.vehicles.length * zoom * zoom);
     // Snow falls almost silently: just a soft hush instead of the rain's hiss.
     sound.setRain(game.weather.intensity * (game.weather.snow ? 0.2 : 1));
     soundscape.update(0.25, lighting.night);

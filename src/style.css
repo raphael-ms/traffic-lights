@@ -307,3 +307,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .lb-spot.place-1 { grid-column: 2; }
 .lb-spot.place-2 { grid-column: 1; }
 .lb-spot.place-3 { grid-column: 3; }
+/* A soft vignette frames the city. */
+#app::after { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, rgba(10,16,28,0.28) 100%); }

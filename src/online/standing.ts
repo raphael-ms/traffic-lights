@@ -49,6 +49,27 @@ export class Standing {
   }
 }
 
+const LAST_RANK_KEY = 'traffic-lights:last-rank';
+
+/** The rank this device last showed the player, to notice being overtaken. */
+export const lastRank = {
+  load(userId: string): number | null {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LAST_RANK_KEY) ?? 'null') as { id: string; rank: number } | null;
+      return raw && raw.id === userId ? raw.rank : null;
+    } catch {
+      return null;
+    }
+  },
+  save(userId: string, rank: number): void {
+    try {
+      localStorage.setItem(LAST_RANK_KEY, JSON.stringify({ id: userId, rank }));
+    } catch {
+      /* ignore */
+    }
+  },
+};
+
 /** "#3 of 41", or "#3" when the field size is unknown. */
 export function rankLabel(rank: number, players: number | null): string {
   return players && players >= rank ? `#${rank} of ${players}` : `#${rank}`;
