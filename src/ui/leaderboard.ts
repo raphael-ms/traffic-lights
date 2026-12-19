@@ -248,7 +248,26 @@ export class LeaderboardDialog {
       await this.cloud.signOut();
       this.say('Signed out. Your city stays on this device.');
     });
-    this.account.append(name, rename, out);
+    const runs = el('div', 'lb-runs');
+    this.account.append(el('div', 'help-section', 'Your runs'), runs, name, rename, out);
+    runs.append(el('p', 'hint', 'Loading…'));
+    void withTimeout(this.cloud.myRuns()).then((rows) => {
+      runs.replaceChildren();
+      if (!rows || rows.length === 0) {
+        runs.append(el('p', 'hint', rows ? 'No ranked runs yet. Reach Town in a campaign to post one.' : 'Could not load your runs.'));
+        return;
+      }
+      for (const r of rows) {
+        const row = el('div', 'lb-row run');
+        row.append(
+          el('span', 'lb-stage', stageLabel(r.stage)),
+          el('span', 'lb-days', formatDays(r.sim_seconds)),
+          el('span', 'lb-pop', `👥 ${r.population.toLocaleString()}`),
+          el('span', 'lb-when', new Date(r.updated_at).toLocaleDateString()),
+        );
+        runs.append(row);
+      }
+    });
   }
 
   private say(text: string): void {

@@ -157,6 +157,19 @@ export class Cloud {
     return { name: data.player_name as string, userId: data.user_id as string, stageTimes: (data.stage_times as number[]) ?? [] };
   }
 
+  /** The signed-in player's own runs, most recent first. */
+  async myRuns(limit = 8): Promise<(RankedRun & { updated_at: string })[] | null> {
+    await this.ready;
+    if (!this.client || !this.player) return null;
+    const { data, error } = await this.client
+      .from('runs')
+      .select('user_id, player_name, stage, sim_seconds, population, updated_at')
+      .eq('user_id', this.player.id)
+      .order('updated_at', { ascending: false })
+      .limit(limit);
+    return error ? null : (data as (RankedRun & { updated_at: string })[]);
+  }
+
   /** How many players have a ranked run. */
   async playerCount(): Promise<number | null> {
     await this.ready;
