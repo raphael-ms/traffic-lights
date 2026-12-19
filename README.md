@@ -35,6 +35,8 @@ moving, it grows from a village into a megacity.
 - **Emergencies:** from Town on, someone sometimes needs help and an
   ambulance races across town with its siren on. It can run red lights but
   still gets stuck in jams. Arrive within the target time for a bonus.
+- **Street life:** people walk the sidewalks, more of them in bigger cities
+  and fewer at night or in the rain.
 - **Day and night lighting:** at dusk the streetlights come on, cars switch
   on their headlights, windows light up and the stars come out. Press ✨ to
   switch between high and low graphics.

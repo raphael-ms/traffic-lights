@@ -50,6 +50,7 @@ import { CloudShadows } from './render/clouds';
 import { moodFor, Music } from './ui/music';
 import { EmergencyView } from './render/emergency';
 import { FireworksView } from './render/fireworks';
+import { PedestrianView } from './render/pedestrians';
 import * as THREE from 'three';
 import { PhotoMode, photoName } from './ui/photoMode';
 import type { Sfx } from './ui/sound';
@@ -123,6 +124,10 @@ const streetlights = new StreetlightView(grid);
 view.scene.add(streetlights.group);
 streetlights.rebuild();
 world.events.on('roadsChanged', () => streetlights.rebuild());
+const pedestrians = new PedestrianView(grid);
+view.scene.add(pedestrians.group);
+pedestrians.rebuild();
+world.events.on('roadsChanged', () => pedestrians.rebuild());
 const clouds = new CloudShadows();
 view.scene.add(clouds.group);
 const heatmap = new HeatmapView(grid);
@@ -491,6 +496,8 @@ if (!skipTitle) {
 let uiTimer = 0;
 /** Roads dry out slowly after rain. */
 let wetness = 0;
+/** How many pedestrians to show; refreshed with the HUD. */
+let crowdTarget = 0;
 const vehicleView = new VehicleView();
 view.scene.add(vehicleView.group);
 view.onFrame((dt) => {
@@ -500,6 +507,7 @@ view.onFrame((dt) => {
   heatmap.update(dt);
   happeningView.update(dt);
   fireworks.update(dt);
+  pedestrians.update(dt * game.speed, crowdTarget);
   emergencyView.update(dt, view.camera);
   lighting.update(game.clock.hour, game.weather.intensity);
   const gloom = Math.max(lighting.night, game.weather.intensity * 0.35);
@@ -529,6 +537,8 @@ view.onFrame((dt) => {
     sound.setTraffic(game.speed === 0 ? 0 : game.traffic.vehicles.length);
     sound.setRain(game.weather.intensity);
     soundscape.update(0.25, lighting.night);
+    // Fewer people out at night or in the rain.
+    crowdTarget = world.buildings.totals().residents * 0.22 * (1 - 0.75 * lighting.night) * (1 - 0.6 * game.weather.intensity);
     music.start();
     music.paused = game.speed === 0;
     music.setMood(moodFor(lighting.night, game.weather.intensity, !!game.happenings.current));
@@ -658,5 +668,5 @@ canvas.addEventListener('contextmenu', (e) => {
 view.start();
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing, photo, cloud, fireworks };
+  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing, photo, cloud, fireworks, pedestrians };
 }
