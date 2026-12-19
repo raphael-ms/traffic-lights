@@ -1,5 +1,5 @@
 /** Sound effects synthesized with Web Audio, so the game ships with no audio files. */
-export type Sfx = 'build' | 'demolish' | 'warn' | 'good' | 'stage' | 'click' | 'rank';
+export type Sfx = 'build' | 'demolish' | 'warn' | 'good' | 'stage' | 'click' | 'rank' | 'signal' | 'roundabout' | 'stop' | 'avenue';
 
 const MUTE_KEY = 'traffic-lights:muted';
 
@@ -71,6 +71,28 @@ export class Sound {
       case 'good':
         this.tone(660, now, 0.12, 'sine', 0.25);
         this.tone(990, now + 0.09, 0.2, 'sine', 0.22);
+        break;
+      case 'signal':
+        // A pedestrian-crossing style double beep.
+        this.tone(1250, now, 0.07, 'square', 0.09);
+        this.tone(1250, now + 0.12, 0.07, 'square', 0.09);
+        this.tone(520, now, 0.1, 'triangle', 0.2);
+        break;
+      case 'roundabout':
+        // A swirl that rises and falls.
+        this.tone(330, now, 0.35, 'triangle', 0.22, 660);
+        this.tone(660, now + 0.18, 0.25, 'sine', 0.15, 440);
+        break;
+      case 'stop':
+        // A bus bell: two bright dings.
+        this.tone(1568, now, 0.35, 'sine', 0.18);
+        this.tone(2093, now, 0.3, 'sine', 0.08);
+        this.tone(1568, now + 0.2, 0.4, 'sine', 0.16);
+        break;
+      case 'avenue':
+        this.tone(330, now, 0.1, 'triangle', 0.3);
+        this.tone(495, now + 0.07, 0.12, 'triangle', 0.28);
+        this.tone(660, now + 0.14, 0.14, 'triangle', 0.22);
         break;
       case 'rank':
         // A bright fanfare: rising fifths with a shimmering top note.

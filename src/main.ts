@@ -50,6 +50,11 @@ import { CloudShadows } from './render/clouds';
 import { moodFor, Music } from './ui/music';
 import { EmergencyView } from './render/emergency';
 import { PhotoMode, photoName } from './ui/photoMode';
+import type { Sfx } from './ui/sound';
+import type { ToolId } from './game/tools';
+
+/** Placing different things sounds different. */
+const BUILD_SOUND: Partial<Record<ToolId, Sfx>> = { signal: 'signal', roundabout: 'roundabout', bus: 'stop', taxi: 'stop', rideshare: 'stop', avenue: 'avenue' };
 import { Soundscape } from './ui/soundscape';
 
 const container = document.getElementById('app');
@@ -473,6 +478,8 @@ if (!skipTitle) {
 } else welcome();
 
 let uiTimer = 0;
+/** Roads dry out slowly after rain. */
+let wetness = 0;
 const vehicleView = new VehicleView();
 view.scene.add(vehicleView.group);
 view.onFrame((dt) => {
@@ -487,6 +494,8 @@ view.onFrame((dt) => {
   buildingView.setNight(gloom);
   streetlights.setNight(gloom);
   signalView.setNight(gloom);
+  wetness += (game.weather.intensity - wetness) * Math.min(1, dt * 0.25);
+  roads.setWet(wetness);
   vehicleView.setNight(gloom);
   sky.update(view.camera, lighting.sky, lighting.top, lighting.sunDir, lighting.glow, lighting.night, game.weather.intensity);
   clouds.update(dt * Math.max(game.speed, 0.3), game.weather.intensity);
@@ -619,7 +628,7 @@ canvas.addEventListener('pointerup', (e) => {
     undo.begin();
     tools.commit();
     undo.commit();
-    if (world.money < before) sound.play('build');
+    if (world.money < before) sound.play(BUILD_SOUND[tools.tool] ?? 'build');
     else if (world.money > before) sound.play('demolish');
     refreshPreview();
   }
