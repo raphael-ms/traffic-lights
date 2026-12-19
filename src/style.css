@@ -277,3 +277,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .goals-emergency { margin-top: 8px; padding: 6px 9px; border-radius: 8px; background: #fde8e6; color: #9b2c1f; font-size: 12px; font-weight: 700; border-left: 3px solid #e63946; animation: em-flash 1.2s ease-in-out infinite; }
 .goals-emergency.late { background: #e63946; color: #fff; }
 @keyframes em-flash { 50% { border-left-color: #2f80ed; } }
+@media (max-width: 720px) {
+  .player-chip { order: -1; padding: 3px; border-radius: 50%; }
+  .player-chip .chip-text { display: none; }
+  .player-chip .avatar { width: 28px; height: 28px; }
+  .menu { max-width: calc(100vw - 12px); overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .menu::-webkit-scrollbar { display: none; }
+  .menu .speed-btn { flex: none; }
+}
