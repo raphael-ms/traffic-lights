@@ -10,6 +10,8 @@ const SKY_RAIN = new THREE.Color(0x8d99a6);
 /** Drives sky colour, fog, sun angle and light intensity from the hour. */
 export class DayNightLighting {
   private sky = new THREE.Color();
+  /** 0 in daylight, 1 at night; eases through dusk and dawn. */
+  night = 0;
 
   constructor(
     private scene: THREE.Scene,
@@ -23,6 +25,7 @@ export class DayNightLighting {
     const dayT = Math.sin((Math.PI * (hour - 6)) / 13);
     const daylight = Math.max(0, dayT);
     // Dusk/dawn glow peaks when the sun is low.
+    this.night = Math.min(1, Math.max(0, 1 - dayT * 4));
     const low = daylight > 0 ? Math.max(0, 1 - daylight * 3) : Math.max(0, 1 + dayT * 4);
 
     if (daylight > 0) this.sky.copy(SKY_DAY).lerp(SKY_DUSK, low * 0.8);

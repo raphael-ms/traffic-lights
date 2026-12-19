@@ -30,7 +30,12 @@ moving, it grows from a village into a megacity.
 - **Weather:** from Town on, passing showers slow every driver by up to 25%,
   so a network running near capacity feels it first.
 - **Crowd events:** from Town on, concerts, games and sales send a surge of
-  visitors to one venue.
+  visitors to one venue. Big games are played at stadiums, which host most
+  events once your city has one.
+- **Sound:** every effect is synthesized, so there are no audio files. Stuck
+  drivers honk from where the jam is on screen, crowds roar when an event
+  starts, thunder rolls in heavy rain, and birds by day give way to crickets
+  at night.
 
 ## Screens
 
@@ -40,6 +45,15 @@ Every campaign starts with four houses, a farm and $2,000. A short tutorial
 walks you through your first roads, lights and stage goals.
 
 ![The starting village with the tutorial panel and stage goals](docs/screens/start.jpg)
+
+### A city that looks the part
+
+Each building type changes as it grows denser. Houses become apartment
+blocks with balconies, corner stores become supermarkets and malls, and
+workshops become towers. Some larger workplaces become stadiums with
+floodlights. At night the windows light up.
+
+![Close-up of towers, shops and a stadium](docs/screens/buildings.jpg)
 
 ### Find the bottlenecks
 

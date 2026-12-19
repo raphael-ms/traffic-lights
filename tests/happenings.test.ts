@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/game';
 import { HAPPENING_DURATION, HAPPENING_WRAP_UP, VISITOR_BONUS } from '../src/sim/happenings';
+import { STADIUM_EVERY, isStadium } from '../src/sim/buildings';
 import { World } from '../src/sim/world';
 
 function setup() {
@@ -53,5 +54,27 @@ describe('Happenings', () => {
     world.buildings.list.find((b) => b.kind === 'work')!.facing = -1;
     expect(venue.facing).toBe(-1);
     expect(game.happenings.start(0)).toBeNull();
+  });
+
+  it('holds big games only at stadiums, and most events there', () => {
+    const { world, game } = setup();
+    const stadium = world.buildings.add('work', 19, 11, 2, STADIUM_EVERY * 3)!;
+    expect(isStadium(stadium)).toBe(true);
+    let atStadium = 0;
+    for (let i = 0; i < 40; i++) {
+      const h = game.happenings.start(0)!;
+      if (h.venue === stadium.id) atStadium++;
+      else expect(h.kind).not.toBe('match');
+      game.happenings.current = null;
+    }
+    expect(atStadium).toBeGreaterThan(20);
+  });
+
+  it('only makes denser workplaces into stadiums', () => {
+    const b = { id: 1, kind: 'work' as const, x: 0, z: 0, level: 1, facing: -1 as const, variant: 0 };
+    expect(isStadium(b)).toBe(false);
+    expect(isStadium({ ...b, level: 2 })).toBe(true);
+    expect(isStadium({ ...b, level: 2, kind: 'shop' })).toBe(false);
+    expect(isStadium({ ...b, level: 3, variant: 1 })).toBe(false);
   });
 });

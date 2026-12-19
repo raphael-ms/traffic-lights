@@ -39,6 +39,7 @@ import { decideSync, markerOf, syncMarker } from './online/sync';
 import { LeaderboardDialog } from './ui/leaderboard';
 import { CloudChoiceDialog } from './ui/cloudChoice';
 import { isRankable } from './game/run';
+import { Soundscape } from './ui/soundscape';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -121,7 +122,7 @@ const happeningView = new HappeningView(world);
 view.scene.add(happeningView.group);
 game.happenings.events.on('started', (h) => {
   happeningView.show(h);
-  sound.play('good');
+  sound.cheer();
 });
 game.happenings.events.on('ended', () => happeningView.show(null));
 const report = new ReportPanel(game.history, game.achievements);
@@ -282,6 +283,7 @@ view.onFrame((dt) => {
   heatmap.update(dt);
   happeningView.update(dt);
   lighting.update(game.clock.hour, game.weather.intensity);
+  buildingView.setNight(Math.max(lighting.night, game.weather.intensity * 0.35));
   rainView.update(dt, game.weather.intensity, controls.target);
   uiTimer += dt;
   if (uiTimer > 0.25) {
@@ -298,11 +300,13 @@ view.onFrame((dt) => {
     report.update();
     sound.setTraffic(game.speed === 0 ? 0 : game.traffic.vehicles.length);
     sound.setRain(game.weather.intensity);
+    soundscape.update(0.25, lighting.night);
   }
   buildingView.updateWarnings(dt);
 });
 
 const controls = createCameraControls(view.camera, view.renderer.domElement);
+const soundscape = new Soundscape(sound, game, view.camera, () => controls.target);
 view.camera.position.set(11, 14, 11);
 view.onFrame((dt) => {
   controls.setOneFingerPan(tools.tool === 'select');
@@ -415,5 +419,5 @@ canvas.addEventListener('contextmenu', (e) => {
 view.start();
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __game: unknown }).__game = { world, view, tools, game };
+  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound };
 }

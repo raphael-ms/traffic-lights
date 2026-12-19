@@ -1,4 +1,4 @@
-import { Building, capacityOf } from './buildings';
+import { Building, capacityOf, isStadium } from './buildings';
 import { Emitter } from './events';
 import { Trip, TripManager } from './trips';
 import { World } from './world';
@@ -76,7 +76,8 @@ export class Happenings {
   start(now: number): Happening | null {
     const venue = this.pickVenue();
     if (!venue) return null;
-    const kind: HappeningKind = venue.kind === 'shop' ? 'sale' : this.world.rng.chance(0.5) ? 'concert' : 'match';
+    const kind: HappeningKind =
+      venue.kind === 'shop' ? 'sale' : isStadium(venue) && this.world.rng.chance(0.6) ? 'match' : 'concert';
     const label = LABELS[kind];
     this.current = {
       kind,
@@ -136,6 +137,9 @@ export class Happenings {
     const store = this.world.buildings;
     const options = store.list.filter((b) => b.kind !== 'home' && b.facing !== -1);
     if (options.length === 0) return null;
+    // Stadiums host most events when the city has one.
+    const stadiums = options.filter(isStadium);
+    if (stadiums.length > 0 && this.world.rng.chance(0.7)) return stadiums[this.world.rng.int(stadiums.length)];
     let total = 0;
     for (const b of options) total += capacityOf(b);
     let r = this.world.rng.next() * total;

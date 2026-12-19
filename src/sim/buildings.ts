@@ -26,6 +26,17 @@ export function capacityOf(b: Building): number {
   return CAPACITY[b.kind][b.level];
 }
 
+/** One in this many denser workplaces is a stadium. */
+export const STADIUM_EVERY = 25;
+
+/**
+ * Some denser workplaces are stadiums: they host matches and concerts. It
+ * follows from the building's variant, so saves need no extra field.
+ */
+export function isStadium(b: Building): boolean {
+  return b.kind === 'work' && b.level >= 2 && b.variant % STADIUM_EVERY === 0;
+}
+
 /** Holds all buildings and keeps the grid's Building tiles in sync. */
 export class BuildingStore {
   private nextId = 1;
