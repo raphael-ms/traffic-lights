@@ -1,0 +1,16 @@
+# Netlify builds this repo for games.rapha-marques.com/traffic-lights/,
+# which proxies to the rapha-traffic-lights site. GitHub Pages has its own
+# workflow and is unaffected.
+[build]
+  publish = "dist"
+  # Relative asset paths: the game is served under /traffic-lights/ on the
+  # games domain and at the root of its netlify.app address. The checks stop
+  # a build that would show a white page or hide the ranking and sign-in.
+  command = """
+    npx vite build --base ./ &&
+    grep -q 'src="./assets/' dist/index.html &&
+    { grep -lq 'supabase.co' dist/assets/*.js || { echo 'Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in Netlify'; exit 1; }; }
+  """
+
+[build.environment]
+  NODE_VERSION = "22"
