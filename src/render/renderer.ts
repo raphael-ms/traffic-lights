@@ -30,6 +30,8 @@ export interface View {
   setBloom(strength: number): void;
   quality: Quality;
   setQuality(q: Quality): void;
+  /** A PNG of the next rendered frame. */
+  capture(): Promise<Blob | null>;
 }
 
 export function createRenderer(container: HTMLElement): View {
@@ -86,6 +88,8 @@ export function createRenderer(container: HTMLElement): View {
   size();
 
   const frameCallbacks: Array<(dt: number) => void> = [];
+  /** Waiting for a screenshot: the canvas is read right after the next render. */
+  let captures: Array<(b: Blob | null) => void> = [];
   const timer = new THREE.Timer();
 
   window.addEventListener('resize', () => {
@@ -112,6 +116,9 @@ export function createRenderer(container: HTMLElement): View {
       }
       size();
     },
+    capture() {
+      return new Promise((resolve) => captures.push(resolve));
+    },
     setBloom(strength) {
       bloomStrength = quality === 'high' ? strength : 0;
       bloom.strength = bloomStrength * 0.9;
@@ -126,6 +133,11 @@ export function createRenderer(container: HTMLElement): View {
         for (const cb of frameCallbacks) cb(dt);
         if (bloomStrength > 0.02) composer.render(dt);
         else renderer.render(scene, camera);
+        if (captures.length > 0) {
+          const waiting = captures;
+          captures = [];
+          renderer.domElement.toBlob((b) => waiting.forEach((w) => w(b)), 'image/png');
+        }
       });
     },
   };

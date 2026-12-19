@@ -142,6 +142,7 @@ slowest junctions and tracks your achievements.
 | R | City report |
 | M | Mute / unmute |
 | L | Global ranking and account |
+| P | Photo mode: hide the interface and save a picture |
 | ? | How to play |
 
 Your game saves to the browser automatically.

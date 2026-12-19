@@ -49,6 +49,7 @@ import { StreetlightView } from './render/streetlights';
 import { CloudShadows } from './render/clouds';
 import { moodFor, Music } from './ui/music';
 import { EmergencyView } from './render/emergency';
+import { PhotoMode, photoName } from './ui/photoMode';
 import { Soundscape } from './ui/soundscape';
 
 const container = document.getElementById('app');
@@ -141,6 +142,28 @@ const showMusic = () => {
   musicBtn.title = music.enabled ? 'Music on (click to turn off)' : 'Music off (click to turn on)';
 };
 showMusic();
+const photo = new PhotoMode();
+document.body.append(photo.root);
+hud.addMenuButton('📷', 'Photo mode: hide the interface and save a picture (P)', () => photo.toggle());
+photo.onChange = (on) => {
+  hud.root.classList.toggle('photo', on);
+  if (on) hud.toast('📷 Photo mode', 'info');
+};
+photo.onShoot = async () => {
+  photo.root.style.visibility = 'hidden';
+  const blob = await view.capture();
+  photo.root.style.visibility = '';
+  const flash = el('div', 'photo-flash');
+  document.body.append(flash);
+  setTimeout(() => flash.remove(), 500);
+  sound.play('click');
+  if (!blob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = photoName(game.clock.day, game.clock.label());
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
 const qualityBtn = hud.addMenuButton('✨', '', () => {
   view.setQuality(view.quality === 'high' ? 'low' : 'high');
   showQuality();
@@ -477,8 +500,8 @@ const controls = createCameraControls(view.camera, view.renderer.domElement);
 const soundscape = new Soundscape(sound, game, view.camera, () => controls.target);
 view.camera.position.set(11, 14, 11);
 view.onFrame((dt) => {
-  if (title) {
-    // Slow orbit around the city behind the title screen.
+  if (title || (photo.active && photo.orbit)) {
+    // Slow orbit around the city behind the title screen or in photo mode.
     const a = dt * 0.06;
     const ox = view.camera.position.x - controls.target.x;
     const oz = view.camera.position.z - controls.target.z;
@@ -595,5 +618,5 @@ canvas.addEventListener('contextmenu', (e) => {
 view.start();
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing };
+  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing, photo };
 }
