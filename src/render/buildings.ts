@@ -106,7 +106,7 @@ export class BuildingView {
 
   /** 0 by day, 1 at night: windows and floodlights light up. */
   setNight(n: number): void {
-    this.glassMat.emissive.copy(LIT).multiplyScalar(0.7 * n);
+    this.glassMat.emissive.copy(LIT).multiplyScalar(0.95 * n);
   }
 
   private put(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, rot: number, color?: number) {

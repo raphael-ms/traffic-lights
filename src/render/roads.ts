@@ -17,8 +17,10 @@ export class RoadView {
   private materials = {
     asphalt: new THREE.MeshLambertMaterial({ color: 0x50545c }),
     curb: new THREE.MeshLambertMaterial({ color: 0xd9d6cf }),
-    yellow: new THREE.MeshBasicMaterial({ color: 0xf2c94c }),
-    white: new THREE.MeshBasicMaterial({ color: 0xf4f4f4 }),
+    // Lit (not basic) so markings dim at night instead of glaring; a touch of
+    // emissive keeps them readable in the dark like reflective paint.
+    yellow: new THREE.MeshLambertMaterial({ color: 0xf2c94c, emissive: 0x2a2208 }),
+    white: new THREE.MeshLambertMaterial({ color: 0xf4f4f4, emissive: 0x222222 }),
   };
 
   constructor(

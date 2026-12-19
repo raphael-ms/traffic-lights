@@ -44,6 +44,9 @@ import { PlayerChip } from './ui/playerChip';
 import { TitleScreen } from './ui/titleScreen';
 import { DAY_LENGTH } from './sim/clock';
 import { el } from './ui/dom';
+import { SkyView } from './render/sky';
+import { StreetlightView } from './render/streetlights';
+import { CloudShadows } from './render/clouds';
 import { Soundscape } from './ui/soundscape';
 
 const container = document.getElementById('app');
@@ -104,6 +107,14 @@ const roundaboutView = new RoundaboutView(world);
 view.scene.add(roundaboutView.group);
 world.events.on('roundaboutsChanged', () => roundaboutView.rebuild());
 const lighting = new DayNightLighting(view.scene, view.sun, view.hemi);
+const sky = new SkyView();
+view.scene.add(sky.group);
+const streetlights = new StreetlightView(grid);
+view.scene.add(streetlights.group);
+streetlights.rebuild();
+world.events.on('roadsChanged', () => streetlights.rebuild());
+const clouds = new CloudShadows();
+view.scene.add(clouds.group);
 const heatmap = new HeatmapView(grid);
 view.scene.add(heatmap.group);
 const tools = new ToolController(world);
@@ -118,6 +129,16 @@ document.body.append(help.root);
 hud.onHelp = () => help.toggle();
 const sound = new Sound();
 hud.setMuted(sound.muted);
+const qualityBtn = hud.addMenuButton('✨', '', () => {
+  view.setQuality(view.quality === 'high' ? 'low' : 'high');
+  showQuality();
+  hud.toast(view.quality === 'high' ? '✨ High graphics: glow, sharp shadows, full resolution' : '🔋 Low graphics: faster on older devices', 'info');
+});
+const showQuality = () => {
+  qualityBtn.classList.toggle('active', view.quality === 'high');
+  qualityBtn.title = `Graphics: ${view.quality} (click to switch)`;
+};
+showQuality();
 hud.onToggleMute = () => {
   sound.setMuted(!sound.muted);
   hud.setMuted(sound.muted);
@@ -394,7 +415,13 @@ view.onFrame((dt) => {
   heatmap.update(dt);
   happeningView.update(dt);
   lighting.update(game.clock.hour, game.weather.intensity);
-  buildingView.setNight(Math.max(lighting.night, game.weather.intensity * 0.35));
+  const gloom = Math.max(lighting.night, game.weather.intensity * 0.35);
+  buildingView.setNight(gloom);
+  streetlights.setNight(gloom);
+  vehicleView.setNight(gloom);
+  sky.update(view.camera, lighting.sky, lighting.top, lighting.sunDir, lighting.glow, lighting.night, game.weather.intensity);
+  clouds.update(dt * Math.max(game.speed, 0.3), game.weather.intensity);
+  view.setBloom(gloom);
   rainView.update(dt, game.weather.intensity, controls.target);
   uiTimer += dt;
   if (uiTimer > 0.25) {
