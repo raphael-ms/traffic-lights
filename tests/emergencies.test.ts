@@ -75,3 +75,17 @@ describe('Ambulance priority', () => {
     expect(j.check(vehicle('ambulance'), 5, E, E, 0)).toBe('conflict');
   });
 });
+
+describe('Emergency stats in saves', async () => {
+  const { serialize, restore } = await import('../src/game/save');
+  it('round-trips the response record', () => {
+    const { world, game } = setup();
+    Object.assign(game.emergencies.stats, { calls: 6, onTime: 4, late: 2, totalResponse: 150 });
+    const data = serialize(game);
+    const world2 = new World(32, 32, 5000, 7);
+    const game2 = new Game(world2);
+    expect(restore(game2, JSON.parse(JSON.stringify(data)))).toBe(true);
+    expect(game2.emergencies.stats).toEqual({ calls: 6, onTime: 4, late: 2, totalResponse: 150 });
+    expect(world.money).toBeGreaterThan(0);
+  });
+});

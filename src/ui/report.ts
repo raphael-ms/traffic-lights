@@ -42,6 +42,9 @@ export class ReportPanel {
   /** Tile coordinates for a junction, for labels. */
   describe: (tile: number) => string = (t) => String(t);
   onJump: (tile: number) => void = () => {};
+  /** Emergency response summary line; set by the host. */
+  emergencies: () => string = () => '';
+  private emergencyBox = el('div', 'report-emergency');
   private badgeTitle = el('div', 'help-section');
   private badges = el('div', 'badges');
 
@@ -69,6 +72,7 @@ export class ReportPanel {
     }
     this.root.append(el('div', 'help-section', 'How people get around'), this.bar, this.legend);
     this.root.append(el('div', 'help-section', 'Slowest junctions'), this.worstBox);
+    this.root.append(el('div', 'help-section', '🚑 Emergency response'), this.emergencyBox);
     if (achievements) this.root.append(this.badgeTitle, this.badges);
     this.root.style.display = 'none';
   }
@@ -89,6 +93,7 @@ export class ReportPanel {
     });
     this.updateBadges();
     this.updateWorst();
+    this.emergencyBox.textContent = this.emergencies();
     const m = this.history.modes();
     const total = MODES.reduce((n, x) => n + m[x.key], 0) || 1;
     this.bar.replaceChildren(

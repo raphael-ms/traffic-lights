@@ -246,6 +246,12 @@ report.describe = (t) => {
   return `${kind} at ${grid.xOf(t)},${grid.zOf(t)}`;
 };
 report.onJump = (t) => hud.onJamClick(t);
+report.emergencies = () => {
+  const st = game.emergencies.stats;
+  const done = st.onTime + st.late;
+  if (done === 0) return game.progression.stageIndex >= 1 ? 'No calls answered yet.' : 'Emergency calls start once you reach Town.';
+  return `${st.onTime} of ${done} ambulances on time · average ${Math.round(game.emergencies.averageResponse)}s`;
+};
 hud.onToggleHeatmap = () => {
   heatmap.setVisible(!heatmap.visible);
   losBadges.setVisible(heatmap.visible);
