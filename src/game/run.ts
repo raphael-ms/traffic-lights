@@ -83,3 +83,22 @@ export function formatDays(simSeconds: number): string {
   const d = simSeconds / DAY_LENGTH;
   return `${d < 10 ? d.toFixed(1) : Math.round(d)} day${d === 1 ? '' : 's'}`;
 }
+
+/**
+ * Days ahead (negative) or behind (positive) another run's split at a stage,
+ * or null when either run has no time for it.
+ */
+export function splitDelta(mine: number[], theirs: number[], stage: number): number | null {
+  if (stage <= 0) return null;
+  const a = mine[stage];
+  const b = theirs[stage];
+  if (a === undefined || b === undefined) return null;
+  return (a - b) / DAY_LENGTH;
+}
+
+/** "0.3 days ahead of", "1.2 days behind" or "level with". */
+export function describeDelta(days: number): string {
+  if (Math.abs(days) < 0.05) return 'level with';
+  const n = Math.abs(days);
+  return `${n < 10 ? n.toFixed(1) : Math.round(n)} day${n === 1 ? '' : 's'} ${days < 0 ? 'ahead of' : 'behind'}`;
+}

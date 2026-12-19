@@ -15,16 +15,26 @@ export class RoadView {
   readonly group = new THREE.Group();
   private meshes: THREE.Mesh[] = [];
   private materials = {
-    asphalt: new THREE.MeshLambertMaterial({ color: 0x50545c }),
+    asphalt: new THREE.MeshPhongMaterial({ color: 0x50545c, specular: 0x0a0a0a, shininess: 6 }),
     curb: new THREE.MeshLambertMaterial({ color: 0xd9d6cf }),
-    yellow: new THREE.MeshBasicMaterial({ color: 0xf2c94c }),
-    white: new THREE.MeshBasicMaterial({ color: 0xf4f4f4 }),
+    // Lit (not basic) so markings dim at night instead of glaring; a touch of
+    // emissive keeps them readable in the dark like reflective paint.
+    yellow: new THREE.MeshLambertMaterial({ color: 0xf2c94c, emissive: 0x2a2208 }),
+    white: new THREE.MeshLambertMaterial({ color: 0xf4f4f4, emissive: 0x222222 }),
   };
 
   constructor(
     private grid: Grid,
     private avenues: Set<number> = new Set(),
   ) {}
+
+  /** Rain darkens the asphalt and gives it a wet sheen; 0 dry, 1 soaked. */
+  setWet(w: number): void {
+    const m = this.materials.asphalt;
+    m.color.setHex(0x50545c).multiplyScalar(1 - 0.28 * w);
+    m.specular.setScalar(0.04 + 0.4 * w);
+    m.shininess = 6 + 70 * w;
+  }
 
   rebuild(): void {
     for (const m of this.meshes) {

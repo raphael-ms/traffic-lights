@@ -31,7 +31,8 @@ const SECTIONS: [string, [string, string][]][] = [
       ['T', 'Traffic heatmap'],
       ['R', 'City report (charts and trip modes)'],
       ['M', 'Mute / unmute sound'],
-      ['L', 'Leaderboard and account (when online features are on)'],
+      ['P', 'Photo mode: hide the interface and save a picture'],
+      ['L', 'Global ranking and account (when online features are on)'],
       ['?', 'This help'],
     ],
   ],
@@ -55,6 +56,18 @@ export class HelpOverlay {
         'You are the city traffic engineer. Residents drive between homes, jobs and shops. Keep traffic flowing so the city grows from a village into a megacity. Bad traffic slows growth and earns you less.',
       ),
     );
+    card.append(el('div', 'help-section', '🏆 Global ranking'));
+    const rank = el('ul', 'help-list');
+    for (const t of [
+      'Sign in with your email (no password) from the badge in the top right corner.',
+      'Campaign runs rank by the highest stage reached, then by the fewest in-game days it took.',
+      'Your run is posted when you reach Town and updated at every new stage.',
+      'The goals panel shows your rank and your pace against the #1 run.',
+      'Sandbox games are not ranked.',
+      'Every day brings three new missions, the same for every player, with cash rewards.',
+    ])
+      rank.append(el('li', '', t));
+    card.append(rank);
     for (const [title, rows] of SECTIONS) {
       card.append(el('div', 'help-section', title));
       for (const [k, v] of rows) {
@@ -73,6 +86,10 @@ export class HelpOverlay {
       else if (e.key === 'Escape') this.hide();
     });
     this.hide();
+  }
+
+  get visible(): boolean {
+    return this.root.style.display !== 'none';
   }
 
   toggle(): void {

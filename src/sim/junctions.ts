@@ -122,7 +122,9 @@ export class Junctions {
     const isLeft = outDir === turnLeft(inDir);
     const waited = v.waitStart < 0 ? 0 : now - v.waitStart;
 
-    if (st.signal) {
+    // Ambulances run red lights and skip the queue, but never drive into crossing traffic.
+    const emergency = v.kind === 'ambulance';
+    if (st.signal && !emergency) {
       if (!st.signal.allows(inDir, outDir)) return 'signal';
       if (isLeft && waited < LEFT_FORCE_AFTER) {
         for (const c of st.committed.values()) {
@@ -142,7 +144,7 @@ export class Junctions {
         const progress = onTile ? c.v.s / c.v.curve.length : 0;
         if (remainingSegments(c.inDir, c.outDir, progress) & mine) return 'conflict';
       }
-      return this.fairness(st, v, inDir, now);
+      return emergency ? 'ok' : this.fairness(st, v, inDir, now);
     }
 
     for (const c of st.committed.values()) {
@@ -151,7 +153,7 @@ export class Junctions {
         c.inDir === opposite(inDir) && !isLeft && c.outDir !== turnLeft(c.inDir);
       if (!bothThrough) return 'conflict';
     }
-    return this.fairness(st, v, inDir, now);
+    return emergency ? 'ok' : this.fairness(st, v, inDir, now);
   }
 
   /** If another approach has waited a while longer than us, let it go first. */

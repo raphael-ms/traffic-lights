@@ -16,6 +16,10 @@ moving, it grows from a village into a megacity.
 
 ## How it plays
 
+- **Daily missions.** Every day brings three new missions, the same for every
+  player: complete trips, keep traffic flowing, get ambulances there on time.
+  Each pays a cash reward that grows with your city.
+
 - **Every car is simulated.** Residents travel between homes, jobs and shops,
   and each one picks a route with A* that takes congestion into account.
   Junctions use reservations, so a bad layout will gridlock.
@@ -30,9 +34,46 @@ moving, it grows from a village into a megacity.
 - **Weather:** from Town on, passing showers slow every driver by up to 25%,
   so a network running near capacity feels it first.
 - **Crowd events:** from Town on, concerts, games and sales send a surge of
-  visitors to one venue.
+  visitors to one venue. Big games are played at stadiums, which host most
+  events once your city has one.
+- **Winter:** from December to February, showers fall as snow that slowly
+  blankets the ground and frosts the trees.
+- **Emergencies:** from Town on, someone sometimes needs help and an
+  ambulance races across town with its siren on. It can run red lights but
+  still gets stuck in jams. Arrive within the target time for a bonus.
+- **Street life:** people walk the sidewalks, more of them in bigger cities
+  and fewer at night or in the rain.
+- **Day and night lighting:** at dusk the streetlights come on, cars switch
+  on their headlights, windows light up and the stars come out. Press ✨ to
+  switch between high and low graphics.
+- **Celebrations:** reaching a new stage or climbing the ranking sets off
+  fireworks over the city.
+- **Music:** a generative soundtrack changes with the time of day, the
+  weather and crowd events. Press 🎵 to turn it off.
+- **Sound:** every effect is synthesized, so there are no audio files. Stuck
+  drivers honk from where the jam is on screen, crowds roar when an event
+  starts, thunder rolls in heavy rain, and birds by day give way to crickets
+  at night.
 
 ## Screens
+
+### Compete on the global ranking
+
+The title screen shows the live top of the ranking and a big **Sign in /
+Create account** button. Sign in with your email (no password) and your
+campaign runs go on the board. Your place stays in the top bar while you
+play, and the goals panel shows your pace against the #1 run.
+
+<table>
+  <tr>
+    <td><img src="docs/screens/title.jpg" alt="Title screen with the global ranking and sign-in" /></td>
+    <td><img src="docs/screens/ranking.jpg" alt="Ranking dialog with podium and weekly board" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Continue, start a game, or sign in from the title screen</sub></td>
+    <td align="center"><sub>All-time, weekly and biggest-city boards</sub></td>
+  </tr>
+</table>
 
 ### Start small
 
@@ -40,6 +81,15 @@ Every campaign starts with four houses, a farm and $2,000. A short tutorial
 walks you through your first roads, lights and stage goals.
 
 ![The starting village with the tutorial panel and stage goals](docs/screens/start.jpg)
+
+### A city that looks the part
+
+Each building type changes as it grows denser. Houses become apartment
+blocks with balconies, corner stores become supermarkets and malls, and
+workshops become towers. Some larger workplaces become stadiums with
+floodlights. At night the windows light up.
+
+![Close-up of towers, shops and a stadium](docs/screens/buildings.jpg)
 
 ### Find the bottlenecks
 
@@ -65,16 +115,22 @@ slowest junctions and tracks your achievements.
 
 ![City report with charts, trip mode split and slowest junctions](docs/screens/report.jpg)
 
-### Day, night and rain
+### Day, night, rain and snow
 
 <table>
   <tr>
-    <td><img src="docs/screens/night.jpg" alt="The city at night" /></td>
+    <td><img src="docs/screens/night.jpg" alt="The city at night with streetlights and headlights" /></td>
     <td><img src="docs/screens/rain.jpg" alt="A rain shower over the city" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Night falls, and demand drops until the morning rush</sub></td>
+    <td align="center"><sub>At night streetlights, headlights and windows light up</sub></td>
     <td align="center"><sub>Showers slow every driver on wet roads</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screens/snow.jpg" alt="Snow settling over the city in winter" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>In winter the showers fall as snow</sub></td>
   </tr>
 </table>
 
@@ -119,18 +175,29 @@ slowest junctions and tracks your achievements.
 | T | Traffic heatmap |
 | R | City report |
 | M | Mute / unmute |
-| L | Leaderboard and account |
+| L | Global ranking and account |
+| P | Photo mode: hide the interface and save a picture |
 | ? | How to play |
 
 Your game saves to the browser automatically.
 
-## Leaderboard and cloud saves
+## Global ranking and accounts
 
-Press **🏆** (or **L**) to see the run ranking. Campaign runs rank by the
-highest stage reached, then by the fewest in-game days it took to get there.
-Sign in with an email link to put your runs on the board. While you're signed
-in, your city also syncs to the cloud, so you can carry on from another device.
-Sandbox games are not ranked.
+The game opens on a title screen that shows the top of the **global ranking**
+next to a **Sign in / Create account** button. In game, the badge in the top
+right corner shows who you are and your place (for example *🏆 #3 of 41*),
+and the goals panel says whether the current run is ranked. Click either one,
+or press **L**, to open the ranking.
+
+- **All time:** campaign runs rank by the highest stage reached, then by the
+  fewest in-game days it took to get there.
+- **This week:** the same, counting only runs played since Monday (UTC).
+- **Biggest cities:** every player's best run, by population.
+
+Signing in needs no password: enter a display name and your email and open
+the link it sends you. While you're signed in, your runs go on the ranking and
+your city syncs to the cloud, so you can carry on from another device. Sandbox
+games are not ranked.
 
 These features use [Supabase](https://supabase.com) and only appear when it's
 configured. To set it up:

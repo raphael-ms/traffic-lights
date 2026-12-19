@@ -1,7 +1,10 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Emitter } from '../sim/events';
-import { RankedRun, RunSummary } from '../game/run';
+import { compareRuns, RankedRun, RunSummary } from '../game/run';
 import { isValidSave, SaveData } from '../game/save';
+
+/** Which ranking to show. */
+export type Board = 'all' | 'week' | 'population';
 
 export const NAME_KEY = 'traffic-lights:player-name';
 export const MAX_NAME = 24;
@@ -116,15 +119,63 @@ export class Cloud {
     return error ? error.message : null;
   }
 
-  /** Each player's best run, best first. */
-  async leaderboard(limit = 25): Promise<RankedRun[] | null> {
+  /**
+   * Each player's best run, best first. 'week' ranks only runs played since
+   * Monday; 'population' ranks every player's best run by city size.
+   */
+  async leaderboard(limit = 25, board: Board = 'all'): Promise<RankedRun[] | null> {
+    await this.ready;
+    if (!this.client) return null;
+    if (board === 'week') {
+      const { data, error } = await this.client
+        .from('runs')
+        .select('user_id, player_name, stage, sim_seconds, population')
+        .gte('updated_at', weekStart().toISOString())
+        .order('stage', { ascending: false })
+        .order('sim_seconds', { ascending: true })
+        .limit(500);
+      return error ? null : bestPerPlayer(data as RankedRun[]).slice(0, limit);
+    }
+    let q = this.client.from('leaderboard').select('user_id, player_name, stage, sim_seconds, population');
+    if (board === 'population') q = q.order('population', { ascending: false });
+    const { data, error } = await q.limit(limit);
+    return error ? null : (data as RankedRun[]);
+  }
+
+  /** The #1 run's name and stage times, to race against. */
+  async leader(): Promise<{ name: string; userId: string; stageTimes: number[] } | null> {
     await this.ready;
     if (!this.client) return null;
     const { data, error } = await this.client
-      .from('leaderboard')
-      .select('user_id, player_name, stage, sim_seconds, population')
+      .from('runs')
+      .select('user_id, player_name, stage_times')
+      .order('stage', { ascending: false })
+      .order('sim_seconds', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    return { name: data.player_name as string, userId: data.user_id as string, stageTimes: (data.stage_times as number[]) ?? [] };
+  }
+
+  /** The signed-in player's own runs, most recent first. */
+  async myRuns(limit = 8): Promise<(RankedRun & { updated_at: string })[] | null> {
+    await this.ready;
+    if (!this.client || !this.player) return null;
+    const { data, error } = await this.client
+      .from('runs')
+      .select('user_id, player_name, stage, sim_seconds, population, updated_at')
+      .eq('user_id', this.player.id)
+      .order('updated_at', { ascending: false })
       .limit(limit);
-    return error ? null : (data as RankedRun[]);
+    return error ? null : (data as (RankedRun & { updated_at: string })[]);
+  }
+
+  /** How many players have a ranked run. */
+  async playerCount(): Promise<number | null> {
+    await this.ready;
+    if (!this.client) return null;
+    const { count, error } = await this.client.from('leaderboard').select('user_id', { count: 'exact', head: true });
+    return error ? null : (count ?? 0);
   }
 
   /** The signed-in player's rank among best runs (1-based), or null. */
@@ -178,4 +229,23 @@ function saveLocalName(name: string): void {
   } catch {
     /* ignore */
   }
+}
+
+/** Midnight UTC on the most recent Monday: weekly rankings reset then. */
+export function weekStart(now = new Date()): Date {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const back = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - back);
+  return d;
+}
+
+/** Keep each player's best run, in ranking order. */
+export function bestPerPlayer(rows: RankedRun[]): RankedRun[] {
+  const best = new Map<string, RankedRun>();
+  for (const r of rows) {
+    const key = r.user_id ?? r.player_name;
+    const had = best.get(key);
+    if (!had || compareRuns(r, had) < 0) best.set(key, r);
+  }
+  return [...best.values()].sort(compareRuns);
 }

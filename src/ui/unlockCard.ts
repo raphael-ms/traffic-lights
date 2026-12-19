@@ -20,7 +20,8 @@ export class UnlockCard {
     this.root.style.display = 'none';
   }
 
-  show(stage: Stage): void {
+  /** `extra` goes above the button, e.g. the run's new place on the ranking. */
+  show(stage: Stage, extra?: HTMLElement | null): void {
     this.root.replaceChildren();
     this.root.append(el('div', 'unlock-title', `${stage.icon} Welcome to ${stage.name}!`));
     if (stage.unlocks.length > 0) {
@@ -37,6 +38,7 @@ export class UnlockCard {
       this.root.append(el('p', 'hint', stage.blurb));
     }
     if (stage.grant > 0) this.root.append(el('p', 'unlock-grant', `+$${stage.grant.toLocaleString()} development grant`));
+    if (extra) this.root.append(extra);
     const ok = el('button', 'btn', 'Got it');
     ok.addEventListener('click', () => (this.root.style.display = 'none'));
     this.root.append(ok);

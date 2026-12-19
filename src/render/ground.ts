@@ -32,6 +32,13 @@ export class GroundView {
   }
 
   /** Rebuild after the unlocked area changes. */
+  /** Settled snow, 0 (none) to 1 (a white blanket). */
+  setSnow(cover: number): void {
+    const white = 0xeef3f7;
+    ((this.pickPlane.material as THREE.MeshLambertMaterial).color).setHex(0x9db88a).lerp(new THREE.Color(white), cover * 0.85);
+    ((this.unlockedMesh.material as THREE.MeshLambertMaterial).color).setHex(0xb4d39b).lerp(new THREE.Color(white), cover * 0.9);
+  }
+
   refresh(): void {
     const u = this.grid.unlocked;
     const w = u.maxX - u.minX;

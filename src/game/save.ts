@@ -31,6 +31,8 @@ export interface SaveData {
   runId?: string;
   /** Sim seconds at which each stage was reached. */
   stageTimes?: number[];
+  /** Emergency response record: [calls, on time, late, total response seconds]. */
+  emergencies?: [number, number, number, number];
 }
 
 export function serialize(game: Game): SaveData {
@@ -64,6 +66,12 @@ export function serialize(game: Game): SaveData {
     sandbox: game.progression.sandbox || undefined,
     runId: game.run.id,
     stageTimes: [...game.run.stageTimes],
+    emergencies: [
+      game.emergencies.stats.calls,
+      game.emergencies.stats.onTime,
+      game.emergencies.stats.late,
+      Math.round(game.emergencies.stats.totalResponse),
+    ],
   };
 }
 
@@ -93,6 +101,10 @@ export function restore(game: Game, d: SaveData): boolean {
   game.clock.elapsed = d.clock ?? 0;
   game.progression.sandbox = !!d.sandbox;
   game.progression.setStage(d.stage);
+  if (Array.isArray(d.emergencies) && d.emergencies.length === 4 && d.emergencies.every((n) => Number.isFinite(n) && n >= 0)) {
+    const [calls, onTime, late, totalResponse] = d.emergencies;
+    Object.assign(game.emergencies.stats, { calls, onTime, late, totalResponse });
+  }
   game.achievements.restore(d.achievements);
   game.run.restore(d.runId, d.stageTimes, game.progression.stageIndex, game.clock.elapsed);
   w.events.emit('roadsChanged', undefined);
