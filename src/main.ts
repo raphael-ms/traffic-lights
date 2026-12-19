@@ -51,6 +51,8 @@ import { moodFor, Music } from './ui/music';
 import { EmergencyView } from './render/emergency';
 import { FireworksView } from './render/fireworks';
 import { PedestrianView } from './render/pedestrians';
+import { SnowView } from './render/snow';
+import { isWinter, nextSnowCover } from './game/season';
 import * as THREE from 'three';
 import { PhotoMode, photoName } from './ui/photoMode';
 import type { Sfx } from './ui/sound';
@@ -197,6 +199,12 @@ world.events.on('message', (m) => {
 game.progression.events.on('stageChanged', () => sound.play('stage'));
 const rainView = new RainView();
 view.scene.add(rainView.group);
+const snowView = new SnowView();
+view.scene.add(snowView.group);
+game.weather.snow = isWinter();
+/** Settled snow on the ground, 0..1. */
+let snowCover = 0;
+let shownCover = 0;
 const happeningView = new HappeningView(world);
 view.scene.add(happeningView.group);
 game.happenings.events.on('started', (h) => {
@@ -525,7 +533,16 @@ view.onFrame((dt) => {
   sky.update(view.camera, lighting.sky, lighting.top, lighting.sunDir, lighting.glow, lighting.night, game.weather.intensity);
   clouds.update(dt * Math.max(game.speed, 0.3), game.weather.intensity);
   view.setBloom(gloom);
-  rainView.update(dt, game.weather.intensity, controls.target);
+  if (game.weather.snow) {
+    snowView.update(dt, game.weather.intensity, controls.target);
+    snowCover = nextSnowCover(snowCover, game.weather.intensity, dt * game.speed);
+    // Recolour only when the cover has visibly changed.
+    if (Math.abs(snowCover - shownCover) > 0.01 || (snowCover === 0 && shownCover !== 0)) {
+      shownCover = snowCover;
+      ground.setSnow(snowCover);
+      scenery.setSnow(snowCover);
+    }
+  } else rainView.update(dt, game.weather.intensity, controls.target);
   uiTimer += dt;
   if (uiTimer > 0.25) {
     uiTimer = 0;
@@ -540,7 +557,8 @@ view.onFrame((dt) => {
     tutorialPanel.update();
     report.update();
     sound.setTraffic(game.speed === 0 ? 0 : game.traffic.vehicles.length);
-    sound.setRain(game.weather.intensity);
+    // Snow falls almost silently: just a soft hush instead of the rain's hiss.
+    sound.setRain(game.weather.intensity * (game.weather.snow ? 0.2 : 1));
     soundscape.update(0.25, lighting.night);
     // Fewer people out at night or in the rain.
     crowdTarget = world.buildings.totals().residents * 0.22 * (1 - 0.75 * lighting.night) * (1 - 0.6 * game.weather.intensity);

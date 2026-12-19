@@ -44,6 +44,11 @@ export class SceneryView {
     this.rebuild();
   }
 
+  /** Frost the treetops as snow settles: 0..1. */
+  setSnow(cover: number): void {
+    (this.crowns.material as THREE.MeshLambertMaterial).emissive.setScalar(cover * 0.45);
+  }
+
   rebuild(): void {
     const g = this.world.grid;
     const seed = this.world.seed;

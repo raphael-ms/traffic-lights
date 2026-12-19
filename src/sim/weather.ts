@@ -19,6 +19,8 @@ export class Weather {
   sky: Sky = 'clear';
   /** 0 = dry, 1 = full rain; follows `sky` gradually. */
   intensity = 0;
+  /** Showers fall as snow (winter). Only changes how they look and sound. */
+  snow = false;
   enabled: () => boolean = () => true;
   private timer: number;
   private rng: Rng;

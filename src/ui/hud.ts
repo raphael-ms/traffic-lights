@@ -185,7 +185,7 @@ export class Hud {
     const clock = this.game.clock;
     const period = PERIOD_LABEL[clock.period];
     const space = period.indexOf(' ');
-    const icon = this.game.weather.intensity > 0.3 ? '🌧️' : period.slice(0, space);
+    const icon = this.game.weather.intensity > 0.3 ? (this.game.weather.snow ? '❄️' : '🌧️') : period.slice(0, space);
     this.stats.time.textContent = `${clock.label()} ${icon}`;
     (this.stats.time.previousSibling as HTMLElement).textContent = `Day ${clock.day} · ${period.slice(space + 1)}`;
     this.stats.money.textContent = `$${Math.floor(w.money).toLocaleString()}`;

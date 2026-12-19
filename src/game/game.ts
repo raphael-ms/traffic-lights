@@ -136,7 +136,13 @@ export class Game {
     this.weather.update(dt);
     if (sky !== this.weather.sky) {
       this.world.events.emit('message', {
-        text: this.weather.sky === 'rain' ? '🌧️ Rain is coming in. Drivers slow down on wet roads.' : '🌤️ The rain has cleared.',
+        text: this.weather.snow
+          ? this.weather.sky === 'rain'
+            ? '❄️ Snow is falling. Drivers slow down on slippery roads.'
+            : '🌤️ The snow has stopped.'
+          : this.weather.sky === 'rain'
+            ? '🌧️ Rain is coming in. Drivers slow down on wet roads.'
+            : '🌤️ The rain has cleared.',
         kind: 'info',
       });
     }

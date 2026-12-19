@@ -32,6 +32,8 @@ moving, it grows from a village into a megacity.
 - **Crowd events:** from Town on, concerts, games and sales send a surge of
   visitors to one venue. Big games are played at stadiums, which host most
   events once your city has one.
+- **Winter:** from December to February, showers fall as snow that slowly
+  blankets the ground and frosts the trees.
 - **Emergencies:** from Town on, someone sometimes needs help and an
   ambulance races across town with its siren on. It can run red lights but
   still gets stuck in jams. Arrive within the target time for a bonus.
