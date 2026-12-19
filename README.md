@@ -133,18 +133,28 @@ slowest junctions and tracks your achievements.
 | T | Traffic heatmap |
 | R | City report |
 | M | Mute / unmute |
-| L | Leaderboard and account |
+| L | Global ranking and account |
 | ? | How to play |
 
 Your game saves to the browser automatically.
 
-## Leaderboard and cloud saves
+## Global ranking and accounts
 
-Press **🏆** (or **L**) to see the run ranking. Campaign runs rank by the
-highest stage reached, then by the fewest in-game days it took to get there.
-Sign in with an email link to put your runs on the board. While you're signed
-in, your city also syncs to the cloud, so you can carry on from another device.
-Sandbox games are not ranked.
+The game opens on a title screen that shows the top of the **global ranking**
+next to a **Sign in / Create account** button. In game, the badge in the top
+right corner shows who you are and your place (for example *🏆 #3 of 41*),
+and the goals panel says whether the current run is ranked. Click either one,
+or press **L**, to open the ranking.
+
+- **All time:** campaign runs rank by the highest stage reached, then by the
+  fewest in-game days it took to get there.
+- **This week:** the same, counting only runs played since Monday (UTC).
+- **Biggest cities:** every player's best run, by population.
+
+Signing in needs no password: enter a display name and your email and open
+the link it sends you. While you're signed in, your runs go on the ranking and
+your city syncs to the cloud, so you can carry on from another device. Sandbox
+games are not ranked.
 
 These features use [Supabase](https://supabase.com) and only appear when it's
 configured. To set it up:

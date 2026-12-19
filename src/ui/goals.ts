@@ -14,10 +14,15 @@ export class GoalsPanel {
   private goalsBox = el('div', 'goals-list');
   private eventLine = el('div', 'goals-event');
   private suppressLine = el('div', 'goals-suppress');
+  /** Ranking status: shows whether this run counts and where it stands. */
+  readonly rankLine = el('button', 'goals-rank');
+  onRankClick: () => void = () => {};
 
   constructor(private game: Game) {
     this.goalsBox.append(this.popBar.row, this.flowBar.row, this.holdLine);
-    this.root.append(this.title, this.blurb, this.goalsBox, this.eventLine, this.suppressLine, this.econ);
+    this.rankLine.style.display = 'none';
+    this.rankLine.addEventListener('click', () => this.onRankClick());
+    this.root.append(this.title, this.blurb, this.rankLine, this.goalsBox, this.eventLine, this.suppressLine, this.econ);
     game.progression.events.on('stageChanged', () => this.rebuild());
     this.rebuild();
   }
@@ -49,6 +54,13 @@ export class GoalsPanel {
     this.popBar.label.textContent = '👥 Population';
     this.flowBar.label.textContent = '🚗 Traffic flow';
     this.update();
+  }
+
+  /** Show the ranking status line; kind picks its colour. */
+  setRanking(text: string, kind: 'ranked' | 'locked' | 'muted'): void {
+    this.rankLine.textContent = text;
+    this.rankLine.className = `goals-rank ${kind}`;
+    this.rankLine.style.display = 'block';
   }
 
   update(): void {

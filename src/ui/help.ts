@@ -31,7 +31,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['T', 'Traffic heatmap'],
       ['R', 'City report (charts and trip modes)'],
       ['M', 'Mute / unmute sound'],
-      ['L', 'Leaderboard and account (when online features are on)'],
+      ['L', 'Global ranking and account (when online features are on)'],
       ['?', 'This help'],
     ],
   ],
@@ -73,6 +73,10 @@ export class HelpOverlay {
       else if (e.key === 'Escape') this.hide();
     });
     this.hide();
+  }
+
+  get visible(): boolean {
+    return this.root.style.display !== 'none';
   }
 
   toggle(): void {

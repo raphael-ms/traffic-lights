@@ -39,6 +39,11 @@ import { decideSync, markerOf, syncMarker } from './online/sync';
 import { LeaderboardDialog } from './ui/leaderboard';
 import { CloudChoiceDialog } from './ui/cloudChoice';
 import { isRankable } from './game/run';
+import { rankLabel, Standing } from './online/standing';
+import { PlayerChip } from './ui/playerChip';
+import { TitleScreen } from './ui/titleScreen';
+import { DAY_LENGTH } from './sim/clock';
+import { el } from './ui/dom';
 import { Soundscape } from './ui/soundscape';
 
 const container = document.getElementById('app');
@@ -72,10 +77,16 @@ world.events.on('stopsChanged', () => stopView.rebuild());
 world.events.on('roadsChanged', () => stopView.rebuild());
 const saved = storage.load();
 const NEW_MODE_KEY = 'traffic-lights:new-mode';
+const SKIP_TITLE_KEY = 'traffic-lights:skip-title';
 let startMode: GameMode = 'campaign';
+/** Skip the title screen when the page reloaded on the player's own request (new game, cloud city). */
+let skipTitle = false;
 try {
-  if (localStorage.getItem(NEW_MODE_KEY) === 'sandbox') startMode = 'sandbox';
+  const picked = localStorage.getItem(NEW_MODE_KEY);
+  if (picked === 'sandbox') startMode = 'sandbox';
+  skipTitle = !!picked || sessionStorage.getItem(SKIP_TITLE_KEY) === '1';
   localStorage.removeItem(NEW_MODE_KEY);
+  sessionStorage.removeItem(SKIP_TITLE_KEY);
 } catch {
   /* storage unavailable: campaign */
 }
@@ -195,40 +206,92 @@ hud.onSave = () => {
   if (autosave()) hud.toast('Game saved', 'good');
   else hud.toast('Could not save (storage unavailable)', 'warn');
 };
-if (saved) hud.toast(`Welcome back! Loaded your ${game.progression.stage.name.toLowerCase()}.`, 'good');
+const welcome = () => {
+  if (saved && loaded) hud.toast(`Welcome back! Loaded your ${game.progression.stage.name.toLowerCase()}.`, 'good');
+};
 hud.root.append(inspector.root, goals.root);
 const unlockCard = new UnlockCard();
 hud.root.append(unlockCard.root);
+/** Extra line for the stage card about the ranking; set once online features load. */
+let stageCardExtra: () => HTMLElement | null = () => null;
 game.progression.events.on('stageAdvanced', (s) => {
-  unlockCard.show(s);
+  unlockCard.show(s, stageCardExtra());
   hud.markNew(s.unlocks);
 });
 document.body.append(hud.root);
 
-// Online: leaderboard, sign-in and cloud saves. Hidden when Supabase isn't configured.
+// Online: global ranking, sign-in and cloud saves. Hidden when Supabase isn't configured.
 const cloud = new Cloud();
+const standing = new Standing(cloud);
 const currentRun = () =>
   game.progression.sandbox ? null : game.run.summary(world.buildings.totals().residents, game.trips.stats.flow);
 /** True once this device's city is the one the cloud should hold. */
 let cloudReady = false;
-const submitRun = () => {
+const board = new LeaderboardDialog(cloud, standing);
+board.currentRun = currentRun;
+const chip = new PlayerChip();
+/** Refresh the ranking after a submit; celebrate when the player climbs. */
+const refreshStanding = async () => {
+  const before = standing.state.rank;
+  const s = await standing.refresh();
+  if (s.rank && (before === null || s.rank < before) && cloudReady) {
+    chip.celebrate();
+    hud.toast(before === null ? `🏆 You're on the global ranking at ${rankLabel(s.rank, s.players)}!` : `🏆 You climbed to ${rankLabel(s.rank, s.players)} on the global ranking!`, 'good', 4500);
+    sound.play('rank');
+  }
+};
+const submitRun = async () => {
   const r = currentRun();
-  if (cloud.player && r && isRankable(r)) void cloud.submitRun(r);
+  if (!cloud.player || !r || !isRankable(r)) return;
+  if (!(await cloud.submitRun(r))) await refreshStanding();
 };
 const pushCloud = async () => {
   if (!cloud.player || !cloudReady || leaving) return;
   const d = serialize(game);
   if (await cloud.pushSave(d)) syncMarker.save(markerOf(d));
 };
+/** Goals-panel line saying whether this run counts and where the player stands. */
+const renderRankLine = () => {
+  if (!cloud.enabled) return;
+  const s = standing.state;
+  if (game.progression.sandbox) goals.setRanking('🧪 Sandbox: not ranked', 'muted');
+  else if (!s.player) goals.setRanking('🔒 Not ranked. Sign in to join the global ranking →', 'locked');
+  else if (game.run.stage === 0) goals.setRanking(s.rank ? `🏆 Best ${rankLabel(s.rank, s.players)} · reach Town to rank this run` : '🏆 Ranked run: reach Town to get on the board', 'ranked');
+  else goals.setRanking(s.rank ? `🏆 Ranked run · best ${rankLabel(s.rank, s.players)}` : '🏆 Ranked run · submitting…', 'ranked');
+};
+goals.onRankClick = () => board.show(cloud.player ? 'ranking' : 'account');
+standing.events.on('changed', (s) => {
+  chip.render(s);
+  renderRankLine();
+});
+game.progression.events.on('stageChanged', renderRankLine);
 if (cloud.enabled) {
-  const board = new LeaderboardDialog(cloud);
-  board.currentRun = currentRun;
   document.body.append(board.root);
-  hud.addMenuButton('🏆', 'Leaderboard and account (L)', () => board.toggle());
+  chip.onClick = (tab) => board.show(tab);
+  hud.topbar.append(chip.root);
+  renderRankLine();
+  hud.addMenuButton('🏆', 'Global ranking and account (L)', () => board.toggle());
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
     if (e.key === 'l' || e.key === 'L') board.toggle();
   });
+  stageCardExtra = () => {
+    if (game.progression.sandbox) return null;
+    const box = el('div', 'unlock-rank');
+    if (!cloud.player) {
+      box.append(el('div', '', '🔒 This run is not on the global ranking yet.'));
+      const b = el('button', 'lb-cta', '🔑 Sign in to claim your spot');
+      b.addEventListener('click', () => {
+        unlockCard.root.style.display = 'none';
+        board.show('account');
+      });
+      box.append(b);
+    } else {
+      const days = (game.run.stageTimes[game.run.stage] ?? 0) / DAY_LENGTH;
+      box.append(el('div', '', `🏆 Submitted to the global ranking: ${game.progression.stage.name} in ${days.toFixed(1)} days.`));
+    }
+    return box;
+  };
   const choice = new CloudChoiceDialog();
   document.body.append(choice.root);
   const loadCloud = (d: typeof saved) => {
@@ -237,6 +300,11 @@ if (cloud.enabled) {
     window.removeEventListener('beforeunload', autosave);
     storage.save(d);
     syncMarker.save(markerOf(d));
+    try {
+      sessionStorage.setItem(SKIP_TITLE_KEY, '1');
+    } catch {
+      /* the title shows again: harmless */
+    }
     location.reload();
   };
   let syncedFor: string | null = null;
@@ -258,20 +326,63 @@ if (cloud.enabled) {
     cloudReady = true;
     hud.toast(`☁️ Signed in as ${p.name}. Your city syncs to the cloud.`, 'good');
     await pushCloud();
-    submitRun();
+    await submitRun();
   });
   game.progression.events.on('stageAdvanced', () => {
-    submitRun();
+    void submitRun();
     void pushCloud();
   });
   setInterval(() => {
-    submitRun();
+    void submitRun();
     void pushCloud();
   }, 60000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') void pushCloud();
   });
 }
+
+// Title screen: the first thing a player sees, with the ranking and sign-in up front.
+const describeSave = (): string | null => {
+  if (!saved || !loaded) return null;
+  const p = game.progression;
+  const mode = p.sandbox ? '🧪 Sandbox' : `${p.stage.icon} ${p.stage.name}`;
+  return `${mode} · day ${game.clock.day} · 👥 ${world.buildings.totals().residents.toLocaleString()}`;
+};
+let title: TitleScreen | null = null;
+if (!skipTitle) {
+  title = new TitleScreen(cloud, standing, { saved: describeSave() });
+  document.body.append(title.root);
+  hud.root.classList.add('behind-title');
+  hud.setSpeed(0);
+  const resume = () => {
+    hud.root.classList.remove('behind-title');
+    hud.setSpeed(1);
+    title = null;
+  };
+  title.onContinue = () => {
+    resume();
+    welcome();
+  };
+  title.onNew = (mode) => {
+    // A fresh village is already a new campaign: just start playing.
+    if (mode === 'campaign' && !loaded) return resume();
+    newGame.onPick(mode);
+  };
+  title.onHelp = () => help.toggle();
+  title.onRanking = (tab) => board.show(tab);
+  // Keep the game's shortcuts quiet behind the title; Enter continues.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!title || e.target instanceof HTMLInputElement || board.visible || help.visible) return;
+      if (e.key === 'Enter') {
+        (title.root.querySelector('.title-item.primary') as HTMLButtonElement | null)?.click();
+      }
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+} else welcome();
 
 let uiTimer = 0;
 const vehicleView = new VehicleView();
@@ -309,6 +420,14 @@ const controls = createCameraControls(view.camera, view.renderer.domElement);
 const soundscape = new Soundscape(sound, game, view.camera, () => controls.target);
 view.camera.position.set(11, 14, 11);
 view.onFrame((dt) => {
+  if (title) {
+    // Slow orbit around the city behind the title screen.
+    const a = dt * 0.06;
+    const ox = view.camera.position.x - controls.target.x;
+    const oz = view.camera.position.z - controls.target.z;
+    view.camera.position.x = controls.target.x + ox * Math.cos(a) - oz * Math.sin(a);
+    view.camera.position.z = controls.target.z + ox * Math.sin(a) + oz * Math.cos(a);
+  }
   controls.setOneFingerPan(tools.tool === 'select');
   controls.tick(dt);
 });
@@ -419,5 +538,5 @@ canvas.addEventListener('contextmenu', (e) => {
 view.start();
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound };
+  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing };
 }

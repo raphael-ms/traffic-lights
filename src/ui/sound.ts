@@ -1,5 +1,5 @@
 /** Sound effects synthesized with Web Audio, so the game ships with no audio files. */
-export type Sfx = 'build' | 'demolish' | 'warn' | 'good' | 'stage' | 'click';
+export type Sfx = 'build' | 'demolish' | 'warn' | 'good' | 'stage' | 'click' | 'rank';
 
 const MUTE_KEY = 'traffic-lights:muted';
 
@@ -69,6 +69,12 @@ export class Sound {
       case 'good':
         this.tone(660, now, 0.12, 'sine', 0.25);
         this.tone(990, now + 0.09, 0.2, 'sine', 0.22);
+        break;
+      case 'rank':
+        // A bright fanfare: rising fifths with a shimmering top note.
+        [392, 523, 659, 784].forEach((f, i) => this.tone(f, now + i * 0.08, 0.22, 'triangle', 0.22));
+        this.tone(1568, now + 0.34, 0.6, 'sine', 0.12);
+        this.tone(1175, now + 0.34, 0.6, 'sine', 0.1);
         break;
       case 'stage':
         [523, 659, 784, 1047].forEach((f, i) => this.tone(f, now + i * 0.11, 0.3, 'triangle', 0.28));
