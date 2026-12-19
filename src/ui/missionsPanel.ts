@@ -9,6 +9,7 @@ export class MissionsPanel {
 
   constructor(private missions: DailyMissions) {
     this.render();
+    this.update();
   }
 
   private render(): void {

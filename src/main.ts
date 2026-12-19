@@ -47,6 +47,7 @@ import { el } from './ui/dom';
 import { SkyView } from './render/sky';
 import { StreetlightView } from './render/streetlights';
 import { CloudShadows } from './render/clouds';
+import { Birds } from './render/birds';
 import { moodFor, Music } from './ui/music';
 import { EmergencyView } from './render/emergency';
 import { FireworksView } from './render/fireworks';
@@ -136,6 +137,8 @@ pedestrians.rebuild();
 world.events.on('roadsChanged', () => pedestrians.rebuild());
 const clouds = new CloudShadows();
 view.scene.add(clouds.group);
+const birds = new Birds(Math.max(grid.width, grid.height) * 0.6);
+view.scene.add(birds.group);
 const heatmap = new HeatmapView(grid);
 view.scene.add(heatmap.group);
 const tools = new ToolController(world);
@@ -570,6 +573,7 @@ view.onFrame((dt) => {
   vehicleView.setNight(gloom);
   sky.update(view.camera, lighting.sky, lighting.top, lighting.sunDir, lighting.glow, lighting.night, game.weather.intensity);
   clouds.update(dt * Math.max(game.speed, 0.3), game.weather.intensity);
+  birds.update(dt, lighting.night < 0.2 && game.weather.intensity < 0.1);
   view.setBloom(gloom);
   if (game.weather.snow) {
     snowView.update(dt, game.weather.intensity, controls.target);
@@ -747,5 +751,5 @@ canvas.addEventListener('contextmenu', (e) => {
 view.start();
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing, photo, cloud, fireworks, pedestrians };
+  (window as unknown as { __game: unknown }).__game = { world, view, tools, game, controls, sound, standing, photo, cloud, fireworks, pedestrians, birds };
 }
