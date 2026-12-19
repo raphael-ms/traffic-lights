@@ -381,6 +381,7 @@ if (cloud.enabled) {
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
     if (e.key === 'l' || e.key === 'L') board.toggle();
+    else if (e.key === 'Escape') board.hide();
   });
   stageCardExtra = () => {
     if (game.progression.sandbox) return null;
@@ -483,10 +484,14 @@ if (!skipTitle) {
   window.addEventListener(
     'keydown',
     (e) => {
-      if (!title || e.target instanceof HTMLInputElement || board.visible || help.visible) return;
-      if (e.key === 'Enter') {
+      if (!title || e.target instanceof HTMLInputElement) return;
+      if (e.key === 'Escape') {
+        board.hide();
+        help.hide();
+      } else if (e.key === 'Enter' && !board.visible && !help.visible) {
         (title.root.querySelector('.title-item.primary') as HTMLButtonElement | null)?.click();
-      }
+      } else if (e.key === '?') help.toggle();
+      else if ((e.key === 'l' || e.key === 'L') && cloud.enabled) board.toggle();
       e.stopImmediatePropagation();
     },
     true,
