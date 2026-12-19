@@ -1,0 +1,52 @@
+name: Deploy to Netlify
+# games.rapha-marques.com/traffic-lights/ proxies to this Netlify site.
+# Pull requests get a preview deploy; pushes to main go to production.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: netlify-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  NETLIFY_SITE_ID: f4109f0b-953c-4c5d-ac60-f3d00fd09f39
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Forks get no secrets, so there is nothing to deploy with.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Relative asset paths, because the site is served under /traffic-lights/
+      # on the games domain and at the root of its netlify.app address.
+      - run: npx vite build --base ./
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Check the build before deploying
+        run: |
+          grep -q 'src="./assets/' dist/index.html || { echo "index.html must load assets by relative path"; exit 1; }
+          grep -lq 'supabase.co' dist/assets/*.js || { echo "Supabase settings missing from the build"; exit 1; }
+      - name: Deploy
+        id: deploy
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            args="--alias pr-${{ github.event.number }}"
+          else
+            args="--prod"
+          fi
+          npx -y netlify-cli@27.31.0 deploy --no-build --dir dist --site "$NETLIFY_SITE_ID" $args \
+            --message "${{ github.sha }}" --json > deploy.json
+          url=$(node -e "const d=require('./deploy.json'); console.log(d.deploy_url)")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"
