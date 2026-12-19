@@ -309,3 +309,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .lb-spot.place-3 { grid-column: 3; }
 /* A soft vignette frames the city. */
 #app::after { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, rgba(10,16,28,0.28) 100%); }
+.missions { margin-top: 10px; padding-top: 8px; border-top: 1px solid #eef1f4; }
+.missions-title { font-weight: 800; font-size: 12px; margin-bottom: 4px; }
+.mission { margin: 6px 0; }
+.mission-top { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 600; margin-bottom: 2px; }
+.mission-text { color: #3e4c59; }
+.mission-value { color: #1e8e4e; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mission .goal-track { height: 5px; }
+.mission.done .goal-fill { background: #27ae60; }
+.mission.done .mission-text { color: #8795a1; text-decoration: line-through; }
+@media (max-width: 720px) { .missions { display: none; } }

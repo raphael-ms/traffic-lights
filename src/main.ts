@@ -53,6 +53,8 @@ import { FireworksView } from './render/fireworks';
 import { PedestrianView } from './render/pedestrians';
 import { SnowView } from './render/snow';
 import { isWinter, nextSnowCover } from './game/season';
+import { DailyMissions } from './game/missions';
+import { MissionsPanel } from './ui/missionsPanel';
 import * as THREE from 'three';
 import { PhotoMode, photoName } from './ui/photoMode';
 import type { Sfx } from './ui/sound';
@@ -313,6 +315,18 @@ const welcome = () => {
   if (saved && loaded) hud.toast(`Welcome back! Loaded your ${game.progression.stage.name.toLowerCase()}.`, 'good');
 };
 hud.root.append(inspector.root, goals.root);
+// Daily missions: the same three goals for every player each day, campaign only.
+const missions = new DailyMissions(
+  () => game.progression.stageIndex,
+  (f) => game.progression.unlocked.has(f),
+);
+const missionsPanel = new MissionsPanel(missions);
+if (!game.progression.sandbox) goals.root.append(missionsPanel.root);
+missions.onComplete = (m) => {
+  world.earn(m.reward);
+  hud.toast(`📅 Mission complete! +$${m.reward.toLocaleString()}`, 'good', 4000);
+  sound.play('rank');
+};
 const unlockCard = new UnlockCard();
 hud.root.append(unlockCard.root);
 /** Extra line for the stage card about the ranking; set once online features load. */
@@ -578,6 +592,22 @@ view.onFrame((dt) => {
     stopView.update();
     inspector.refresh();
     goals.update();
+    if (!game.progression.sandbox && game.speed > 0) {
+      missions.update(
+        {
+          trips: game.trips.stats.completed,
+          ambulance: game.emergencies.stats.onTime,
+          signals: world.signals.size,
+          riders: game.transit.stats.riders,
+          taxi: game.hail.stats.taxiRides,
+          income: game.trips.stats.income,
+          walk: game.trips.stats.walked,
+          flowOk: game.trips.stats.flow > 0.75 && game.traffic.vehicles.length > 0,
+        },
+        0.25 * game.speed,
+      );
+      missionsPanel.update();
+    }
     tutorialPanel.update();
     report.update();
     // Traffic sounds louder close up, fading as the camera pulls back.

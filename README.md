@@ -16,6 +16,10 @@ moving, it grows from a village into a megacity.
 
 ## How it plays
 
+- **Daily missions.** Every day brings three new missions, the same for every
+  player: complete trips, keep traffic flowing, get ambulances there on time.
+  Each pays a cash reward that grows with your city.
+
 - **Every car is simulated.** Residents travel between homes, jobs and shops,
   and each one picks a route with A* that takes congestion into account.
   Junctions use reservations, so a bad layout will gridlock.

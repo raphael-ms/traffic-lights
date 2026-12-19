@@ -64,6 +64,7 @@ export class HelpOverlay {
       'Your run is posted when you reach Town and updated at every new stage.',
       'The goals panel shows your rank and your pace against the #1 run.',
       'Sandbox games are not ranked.',
+      'Every day brings three new missions, the same for every player, with cash rewards.',
     ])
       rank.append(el('li', '', t));
     card.append(rank);
