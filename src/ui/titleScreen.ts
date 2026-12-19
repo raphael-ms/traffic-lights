@@ -58,9 +58,13 @@ export class TitleScreen {
       const boardCard = el('div', 'title-card');
       const head = el('div', 'title-card-head');
       head.append(el('span', '', '🏆 Global ranking'), el('span', 'title-live', 'LIVE'));
+      const count = el('div', 'title-count');
+      standing.events.on('changed', (s) => {
+        count.textContent = s.players ? `${s.players.toLocaleString()} engineer${s.players === 1 ? '' : 's'} ranked so far` : '';
+      });
       const all = el('button', 'title-link', 'See the full ranking →');
       all.addEventListener('click', () => this.onRanking('ranking'));
-      boardCard.append(head, this.preview, all);
+      boardCard.append(head, count, this.preview, all);
       right.append(this.accountBox, boardCard);
       standing.events.on('changed', () => this.renderAccount());
       cloud.events.on('player', () => this.loadPreview());

@@ -384,6 +384,8 @@ if (cloud.enabled) {
   hud.topbar.append(chip.root);
   renderRankLine();
   void loadLeader();
+  // Signed-out players get no sign-in event, so ask once for the field size.
+  void standing.refresh();
   game.progression.events.on('stageAdvanced', () => void loadLeader());
   hud.addMenuButton('🏆', 'Global ranking and account (L)', () => board.toggle());
   window.addEventListener('keydown', (e) => {
