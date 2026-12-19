@@ -216,6 +216,17 @@ export class Sound {
     this.nightGain.gain.setTargetAtTime(level * 0.03, this.ctx.currentTime, 1.5);
   }
 
+  /** True once a user gesture has started audio. */
+  get unlocked(): boolean {
+    return this.ctx !== null;
+  }
+
+  /** The audio graph for other synthesizers (music) to join, once audio is unlocked. */
+  output(): { ctx: AudioContext; out: GainNode } | null {
+    const ctx = this.ensure();
+    return ctx && this.master ? { ctx, out: this.master } : null;
+  }
+
   private ensure(): AudioContext | null {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') void this.ctx.resume();

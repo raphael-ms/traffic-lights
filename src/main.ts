@@ -47,6 +47,7 @@ import { el } from './ui/dom';
 import { SkyView } from './render/sky';
 import { StreetlightView } from './render/streetlights';
 import { CloudShadows } from './render/clouds';
+import { moodFor, Music } from './ui/music';
 import { Soundscape } from './ui/soundscape';
 
 const container = document.getElementById('app');
@@ -129,6 +130,16 @@ document.body.append(help.root);
 hud.onHelp = () => help.toggle();
 const sound = new Sound();
 hud.setMuted(sound.muted);
+const music = new Music(sound);
+const musicBtn = hud.addMenuButton('🎵', '', () => {
+  music.setEnabled(!music.enabled);
+  showMusic();
+});
+const showMusic = () => {
+  musicBtn.classList.toggle('active', music.enabled);
+  musicBtn.title = music.enabled ? 'Music on (click to turn off)' : 'Music off (click to turn on)';
+};
+showMusic();
 const qualityBtn = hud.addMenuButton('✨', '', () => {
   view.setQuality(view.quality === 'high' ? 'low' : 'high');
   showQuality();
@@ -439,6 +450,9 @@ view.onFrame((dt) => {
     sound.setTraffic(game.speed === 0 ? 0 : game.traffic.vehicles.length);
     sound.setRain(game.weather.intensity);
     soundscape.update(0.25, lighting.night);
+    music.start();
+    music.paused = game.speed === 0;
+    music.setMood(moodFor(lighting.night, game.weather.intensity, !!game.happenings.current));
   }
   buildingView.updateWarnings(dt);
 });
