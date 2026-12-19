@@ -1,7 +1,7 @@
 import { Dir } from './grid';
 import { LaneCurve, LanePos } from './lanes';
 
-export type VehicleKind = 'car' | 'bus' | 'taxi' | 'rideshare';
+export type VehicleKind = 'car' | 'bus' | 'taxi' | 'rideshare' | 'ambulance';
 
 export interface Vehicle {
   id: number;
@@ -52,4 +52,5 @@ export const VEHICLE_SPECS: Record<VehicleKind, { length: number; maxSpeed: numb
   taxi: { length: 0.3, maxSpeed: 1.8 },
   rideshare: { length: 0.3, maxSpeed: 1.8 },
   bus: { length: 0.62, maxSpeed: 1.4 },
+  ambulance: { length: 0.36, maxSpeed: 2.3 },
 };

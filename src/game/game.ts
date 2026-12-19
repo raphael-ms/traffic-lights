@@ -12,6 +12,7 @@ import { Happenings } from '../sim/happenings';
 import { Achievements } from './achievements';
 import { Weather } from '../sim/weather';
 import { RunTracker } from './run';
+import { Emergencies } from '../sim/emergencies';
 
 const STEP = 1 / 30;
 
@@ -26,6 +27,7 @@ export class Game {
   readonly happenings: Happenings;
   readonly achievements: Achievements;
   readonly weather: Weather;
+  readonly emergencies: Emergencies;
   readonly clock = new DayClock();
   readonly history: History = new History(this);
   /** Campaign run identity and stage timeline for the leaderboard. */
@@ -42,13 +44,15 @@ export class Game {
 
   constructor(readonly world: World) {
     this.traffic = new TrafficSim(world.grid, {
-      onArrive: (v) => {
-        if (v.kind === 'bus') this.transit.onBusEnd(v, true);
+      onArrive: (v, now) => {
+        if (v.kind === 'ambulance') this.emergencies.onArrive(v, now);
+        else if (v.kind === 'bus') this.transit.onBusEnd(v, true);
         else if (v.kind === 'taxi' || v.kind === 'rideshare') this.hail.onArrive(v);
         else this.trips.onArrive(v);
       },
-      onGiveUp: (v) => {
-        if (v.kind === 'bus') this.transit.onBusEnd(v, false);
+      onGiveUp: (v, now) => {
+        if (v.kind === 'ambulance') this.emergencies.onGiveUp(v, now);
+        else if (v.kind === 'bus') this.transit.onBusEnd(v, false);
         else if (v.kind === 'taxi' || v.kind === 'rideshare') this.hail.onGiveUp(v);
         else this.trips.onGiveUp();
       },
@@ -69,6 +73,8 @@ export class Game {
     this.happenings = new Happenings(world, this.trips);
     this.happenings.enabled = () => this.progression.stageIndex >= 1;
     this.achievements = new Achievements(this);
+    this.emergencies = new Emergencies(world, this.traffic);
+    this.emergencies.enabled = () => this.progression.stageIndex >= 1;
     this.weather = new Weather(world.seed);
     this.weather.enabled = () => this.progression.stageIndex >= 1;
     this.progression.events.on('stageAdvanced', () => {
@@ -146,6 +152,7 @@ export class Game {
     this.progression.update(dt);
     this.city.update(dt);
     this.happenings.update(dt, this.traffic.time);
+    this.emergencies.update(this.traffic.time);
     this.trips.update(dt);
     this.transit.update(dt);
     this.hail.update();
@@ -156,6 +163,7 @@ export class Game {
       this.densityTimer = 0;
       this.traffic.updateDensity();
       this.jams = detectJams(this.traffic.vehicles);
+      this.emergencies.sweep(this.traffic.time);
     }
   }
 }

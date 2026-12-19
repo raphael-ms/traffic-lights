@@ -25,7 +25,7 @@ export class RoundaboutView {
     const mats = [
       new THREE.MeshLambertMaterial({ color: 0xd9d6cf }),
       new THREE.MeshLambertMaterial({ color: 0x7fb069 }),
-      new THREE.MeshBasicMaterial({ color: 0xf4f4f4, transparent: true, opacity: 0.8 }),
+      new THREE.MeshLambertMaterial({ color: 0xf4f4f4, emissive: 0x222222, transparent: true, opacity: 0.8 }),
       new THREE.MeshLambertMaterial({ color: 0x8d6e4f }),
       new THREE.MeshLambertMaterial({ color: 0x3f7d3a }),
     ];

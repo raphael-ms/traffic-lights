@@ -31,7 +31,7 @@ export class SignalView {
     this.poles = this.make(pole, new THREE.MeshLambertMaterial({ color: 0x3d4148 }));
     this.boxes = this.make(box, new THREE.MeshLambertMaterial({ color: 0x22252a }));
     this.lamps = this.make(lamp, new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    this.stopLines = this.make(line, new THREE.MeshBasicMaterial({ color: 0xf4f4f4 }));
+    this.stopLines = this.make(line, new THREE.MeshLambertMaterial({ color: 0xf4f4f4, emissive: 0x222222 }));
     this.poles.castShadow = true;
   }
 
@@ -86,13 +86,20 @@ export class SignalView {
     this.update();
   }
 
+  /** Lamps glow brighter than white at night, so the bloom pass gives them a halo. */
+  private glow = 1;
+
+  setNight(n: number): void {
+    this.glow = 1 + Math.max(0, (n - 0.3) / 0.7) * 1.8;
+  }
+
   /** Refresh lamp colours from signal state. */
   update(): void {
     for (let i = 0; i < this.heads.length; i++) {
       const h = this.heads[i];
       const sig = this.world.signals.get(h.tile);
       const light = sig ? sig.lightFor(h.axis) : 'red';
-      this.lamps.setColorAt(i, this.color.set(LIGHT_COLORS[light]));
+      this.lamps.setColorAt(i, this.color.set(LIGHT_COLORS[light]).multiplyScalar(this.glow));
     }
     if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
   }

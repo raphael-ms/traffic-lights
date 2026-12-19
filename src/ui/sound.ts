@@ -21,6 +21,8 @@ export class Sound {
   private crowdGain: GainNode | null = null;
   private nightGain: GainNode | null = null;
   private lastPlayed = new Map<Sfx, number>();
+  private sirenGain: GainNode | null = null;
+  private sirenPan: StereoPannerNode | null = null;
 
   constructor() {
     // Browsers only allow audio after a user gesture, so start on the first one.
@@ -202,6 +204,39 @@ export class Sound {
       osc.start(at);
       osc.stop(at + 0.1);
     }
+  }
+
+  /**
+   * A two-tone ambulance siren, 0 (off) to 1 (close by); `pan` -1..1 places it
+   * on screen. The oscillators are made on first use and then kept running.
+   */
+  setSiren(vol: number, pan: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.master) return;
+    if (!this.sirenGain) {
+      if (vol <= 0) return;
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.value = 860;
+      // A slow square wave flips the pitch between two notes: hi-lo.
+      const lfo = ctx.createOscillator();
+      lfo.type = 'square';
+      lfo.frequency.value = 1.4;
+      const depth = ctx.createGain();
+      depth.gain.value = 110;
+      lfo.connect(depth).connect(osc.frequency);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1800;
+      this.sirenGain = ctx.createGain();
+      this.sirenGain.gain.value = 0;
+      this.sirenPan = ctx.createStereoPanner();
+      osc.connect(lp).connect(this.sirenGain).connect(this.sirenPan).connect(this.master);
+      osc.start();
+      lfo.start();
+    }
+    this.sirenGain.gain.setTargetAtTime(Math.max(0, Math.min(1, vol)) * 0.05, ctx.currentTime, 0.3);
+    this.sirenPan!.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), ctx.currentTime, 0.2);
   }
 
   /** Crowd murmur level while an event is on, 0..1. */

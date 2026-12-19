@@ -32,6 +32,14 @@ moving, it grows from a village into a megacity.
 - **Crowd events:** from Town on, concerts, games and sales send a surge of
   visitors to one venue. Big games are played at stadiums, which host most
   events once your city has one.
+- **Emergencies:** from Town on, someone sometimes needs help and an
+  ambulance races across town with its siren on. It can run red lights but
+  still gets stuck in jams. Arrive within the target time for a bonus.
+- **Day and night lighting:** at dusk the streetlights come on, cars switch
+  on their headlights, windows light up and the stars come out. Press ✨ to
+  switch between high and low graphics.
+- **Music:** a generative soundtrack changes with the time of day, the
+  weather and crowd events. Press 🎵 to turn it off.
 - **Sound:** every effect is synthesized, so there are no audio files. Stuck
   drivers honk from where the jam is on screen, crowds roar when an event
   starts, thunder rolls in heavy rain, and birds by day give way to crickets

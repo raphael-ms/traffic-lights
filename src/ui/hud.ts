@@ -230,6 +230,8 @@ export class Hud {
   toast(text: string, kind: 'info' | 'warn' | 'good' = 'info', ms = 2600): HTMLElement {
     const t = el('div', `toast ${kind}`, text);
     this.toasts.append(t);
+    // Keep the stack short: drop the oldest when messages arrive in a burst.
+    while (this.toasts.childElementCount > 4) this.toasts.firstElementChild?.remove();
     setTimeout(() => t.classList.add('fade'), ms);
     setTimeout(() => t.remove(), ms + 600);
     return t;

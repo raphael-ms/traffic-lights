@@ -48,6 +48,7 @@ import { SkyView } from './render/sky';
 import { StreetlightView } from './render/streetlights';
 import { CloudShadows } from './render/clouds';
 import { moodFor, Music } from './ui/music';
+import { EmergencyView } from './render/emergency';
 import { Soundscape } from './ui/soundscape';
 
 const container = document.getElementById('app');
@@ -168,6 +169,19 @@ game.happenings.events.on('started', (h) => {
   sound.cheer();
 });
 game.happenings.events.on('ended', () => happeningView.show(null));
+const emergencyView = new EmergencyView(world);
+view.scene.add(emergencyView.group);
+game.emergencies.events.on('dispatched', (e) => {
+  emergencyView.show(e);
+  sound.play('warn');
+  const t = hud.toast(`🚑 Emergency! An ambulance is on its way (target ${e.target}s). Keep its route clear. Click to look`, 'warn', 6000);
+  t.classList.add('clickable');
+  t.addEventListener('click', () => hud.onJamClick(grid.idx(e.x, e.z)));
+});
+game.emergencies.events.on('resolved', (e) => {
+  emergencyView.show(null);
+  if (e.onTime) sound.play('good');
+});
 const report = new ReportPanel(game.history, game.achievements);
 game.achievements.events.on('earned', (a) => {
   hud.toast(`🏆 ${a.icon} ${a.name}: ${a.hint}`, 'good');
@@ -425,10 +439,12 @@ view.onFrame((dt) => {
   signalView.update();
   heatmap.update(dt);
   happeningView.update(dt);
+  emergencyView.update(dt, view.camera);
   lighting.update(game.clock.hour, game.weather.intensity);
   const gloom = Math.max(lighting.night, game.weather.intensity * 0.35);
   buildingView.setNight(gloom);
   streetlights.setNight(gloom);
+  signalView.setNight(gloom);
   vehicleView.setNight(gloom);
   sky.update(view.camera, lighting.sky, lighting.top, lighting.sunDir, lighting.glow, lighting.night, game.weather.intensity);
   clouds.update(dt * Math.max(game.speed, 0.3), game.weather.intensity);

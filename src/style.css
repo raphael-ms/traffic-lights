@@ -274,3 +274,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ef; fon
 .help-backdrop .panel.help { background: #fff; }
 .brand, .stat-value, .stat-label, .speed-btn { white-space: nowrap; }
 @media (max-width: 1560px) { .brand { display: none; } }
+.goals-emergency { margin-top: 8px; padding: 6px 9px; border-radius: 8px; background: #fde8e6; color: #9b2c1f; font-size: 12px; font-weight: 700; border-left: 3px solid #e63946; animation: em-flash 1.2s ease-in-out infinite; }
+.goals-emergency.late { background: #e63946; color: #fff; }
+@keyframes em-flash { 50% { border-left-color: #2f80ed; } }

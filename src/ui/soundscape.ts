@@ -42,6 +42,7 @@ export class Soundscape {
     const rain = g.weather.intensity;
     this.sound.setCrowd(running && g.happenings.current ? 1 : 0);
     this.sound.setNight(running ? night * (1 - rain) : 0);
+    this.siren(running);
     if (!running) return;
     this.honks(g.jams, dt);
     this.thunderCooldown -= dt;
@@ -66,5 +67,19 @@ export class Soundscape {
       const kind = Math.random() < 0.15 ? 'bus' : 'car';
       this.sound.honk(kind, this.v.x, vol, Math.random() < 0.3);
     }
+  }
+
+  /** The nearest ambulance's siren, louder as the camera gets close. */
+  private siren(running: boolean): void {
+    const v = running ? this.game.emergencies.current?.vehicle : null;
+    if (!v) {
+      this.sound.setSiren(0, 0);
+      return;
+    }
+    const focus = this.focus();
+    // Sirens carry: audible from twice as far as a honk, never fully silent.
+    const vol = Math.max(0.15, falloff(Math.hypot(v.x - focus.x, v.z - focus.z) / 2));
+    this.v.set(v.x, 0, v.z).project(this.camera);
+    this.sound.setSiren(vol, this.v.x);
   }
 }

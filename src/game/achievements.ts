@@ -41,6 +41,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     hint: 'Hold 95% traffic flow with 500+ residents',
     check: (g) => g.trips.stats.flow >= 0.95 && g.world.buildings.totals().residents >= 500,
   },
+  { id: 'lifesaver', icon: '🚑', name: 'Lifesaver', hint: 'Get 5 ambulances to their call on time', check: (g) => g.emergencies.stats.onTime >= 5 },
   { id: 'trips', icon: '🧳', name: 'Ten thousand trips', hint: 'Complete 10,000 trips', check: (g) => g.trips.stats.completed >= 10000 },
   { id: 'rich', icon: '💰', name: 'Deep pockets', hint: 'Save up $100,000', check: (g) => g.world.money >= 100000 },
   { id: 'mega', icon: '🌆', name: 'Megacity', hint: 'Grow into a megacity', check: (g) => g.progression.isFinal },

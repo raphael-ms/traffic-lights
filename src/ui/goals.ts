@@ -14,6 +14,7 @@ export class GoalsPanel {
   private goalsBox = el('div', 'goals-list');
   private eventLine = el('div', 'goals-event');
   private suppressLine = el('div', 'goals-suppress');
+  private emergencyLine = el('div', 'goals-emergency');
   /** Ranking status: shows whether this run counts and where it stands. */
   readonly rankLine = el('button', 'goals-rank');
   onRankClick: () => void = () => {};
@@ -22,7 +23,7 @@ export class GoalsPanel {
     this.goalsBox.append(this.popBar.row, this.flowBar.row, this.holdLine);
     this.rankLine.style.display = 'none';
     this.rankLine.addEventListener('click', () => this.onRankClick());
-    this.root.append(this.title, this.blurb, this.rankLine, this.goalsBox, this.eventLine, this.suppressLine, this.econ);
+    this.root.append(this.title, this.blurb, this.rankLine, this.goalsBox, this.emergencyLine, this.eventLine, this.suppressLine, this.econ);
     game.progression.events.on('stageChanged', () => this.rebuild());
     this.rebuild();
   }
@@ -85,6 +86,14 @@ export class GoalsPanel {
         left > 0 ? `${h.title}: ${h.arrived} arrived · crowds for ${left}s more` : `${h.title}: ${h.arrived} of ${h.requested} arrived · wrapping up`;
       this.eventLine.style.display = 'block';
     } else this.eventLine.style.display = 'none';
+    const em = this.game.emergencies.current;
+    if (em) {
+      const took = Math.floor(this.game.traffic.time - em.calledAt);
+      const late = took > em.target;
+      this.emergencyLine.textContent = late ? `🚑 Ambulance running late: ${took}s (target ${em.target}s)` : `🚑 Ambulance en route: ${took}s of ${em.target}s`;
+      this.emergencyLine.classList.toggle('late', late);
+      this.emergencyLine.style.display = 'block';
+    } else this.emergencyLine.style.display = 'none';
     const skipped = Math.round((1 - this.game.trips.demandFactor) * 100);
     if (skipped >= 5) {
       this.suppressLine.textContent = `🚫 Jams: residents are skipping ${skipped}% of car trips`;

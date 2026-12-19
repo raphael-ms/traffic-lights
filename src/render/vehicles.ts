@@ -83,12 +83,13 @@ export class VehicleView {
       this.bodies.setMatrixAt(i, d.matrix);
       this.bodies.setColorAt(i, this.color.set(v.color));
       // Cabin: glass-coloured box on top, slightly to the rear.
-      const back = isBus ? 0 : -0.03;
+      const amb = v.kind === 'ambulance';
+      const back = isBus ? 0 : amb ? -0.04 : -0.03;
       d.position.set(v.x + Math.sin(v.heading) * back, isBus ? 0.19 : 0.11, v.z + Math.cos(v.heading) * back);
-      d.scale.set(w * 0.86, isBus ? 0.03 : 0.06, v.length * (isBus ? 0.88 : 0.5));
+      d.scale.set(w * 0.86, isBus ? 0.03 : 0.06, v.length * (isBus ? 0.88 : amb ? 0.66 : 0.5));
       d.updateMatrix();
       this.cabins.setMatrixAt(i, d.matrix);
-      this.cabins.setColorAt(i, this.color.set(isBus ? 0xf1faee : 0x2b3440));
+      this.cabins.setColorAt(i, this.color.set(isBus ? 0xf1faee : amb ? 0xd62828 : 0x2b3440));
       const sin = Math.sin(v.heading);
       const cos = Math.cos(v.heading);
       const half = v.length * 0.46;
@@ -128,7 +129,18 @@ export class VehicleView {
         d.updateMatrix();
         this.beams.setMatrixAt(i, d.matrix);
       }
-      if (v.kind === 'taxi' || v.kind === 'rideshare') {
+      if (v.kind === 'ambulance') {
+        // Light bar: red and blue swap a few times a second. HDR colours so they bloom at night.
+        const flip = Math.floor(performance.now() / 160) % 2 === 0;
+        for (const side of [-1, 1]) {
+          const red = (side < 0) === flip;
+          d.position.set(v.x + cos * side * 0.035 + sin * 0.04, 0.18, v.z - sin * side * 0.035 + cos * 0.04);
+          d.scale.set(0.05, 0.03, 0.05);
+          d.updateMatrix();
+          this.markers.setMatrixAt(nm, d.matrix);
+          this.markers.setColorAt(nm++, red ? this.color.setRGB(2.6, 0.15, 0.1) : this.color.setRGB(0.15, 0.45, 2.8));
+        }
+      } else if (v.kind === 'taxi' || v.kind === 'rideshare') {
         // Roof sign: white for taxis, glowing purple for ride-hail.
         d.position.set(v.x + Math.sin(v.heading) * back, 0.155, v.z + Math.cos(v.heading) * back);
         d.scale.set(0.07, 0.03, 0.04);
